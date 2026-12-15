@@ -482,6 +482,11 @@ nav.tabs button.fx{background:var(--butter)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fff;padding:9px 16px;border-radius:999px;font-size:14px;z-index:210;box-shadow:0 6px 18px rgba(44,72,65,.25);max-width:calc(100% - 32px);text-align:center}
 @media (min-width:900px){.toast{bottom:24px}}
 @media (prefers-reduced-motion:reduce){.nowtag{animation:none}}
+.leaflet-tooltip.pin-ko{background:rgba(255,255,255,.94);border:0;border-radius:9px;padding:2px 7px;font-family:var(--display);font-size:12px;line-height:1.35;color:var(--ink);box-shadow:0 1px 4px rgba(44,72,65,.28);white-space:nowrap}
+.leaflet-tooltip.pin-ko::before{display:none}
+#dayMap.far .pin-ko{display:none}
+.area-ko{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font-family:var(--display);font-size:13px;color:#2c4841;background:rgba(255,255,255,.82);border-radius:10px;padding:2px 9px;box-shadow:0 1px 3px rgba(44,72,65,.2);pointer-events:none}
+#dayMap:not(.far) .area-ko{opacity:.75;font-size:12px}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tw{animation:none}.daytab,.btn,.pin{transition:none}}
 @media print{.topbar{display:none}.daytabs,.glance{display:none}.panel{display:block!important}}
 </style>
@@ -552,7 +557,7 @@ const tripData = {
     travelers: "성인 2명",
     // 개인정보 — publish/index.html 빌드 시 자동 마스킹 (publish/tools/build_publish.py)
     travelerNames: "비공개",
-    lastUpdated: "2026-11-16",
+    lastUpdated: "2026-12-15",
     concept: "마카오 메인(약 70%) + 홍콩 핵심만(약 30%). 코타이 리조트 3박 — Broadway Hotel 3박(예약 완료) · House of Dancing Water 관람 · 코타이/갤럭시 중심 크리스마스 여행. 12/26 홍콩 1박은 12/27 07:15 조기 출국을 위해 Regal Airport Hotel(예약 완료).",
     tags: ["마카오 중심 70%", "공연: House of Dancing Water 12/24 19:30 예약 완료", "항공권 왕복 예약 완료", "숙소 4박 예약 완료 (Broadway 3박 + Regal Airport 1박)", "크리스마스 시즌"],
     stay: { macau: "3박 · 약 70시간", hongkong: "1박 · 약 15시간 (+공항)" },
@@ -588,7 +593,7 @@ const tripData = {
   },
 
   // 환율: 2026-09 기준 약 1 HKD ≈ 173 KRW. 계산 편의상 아래 값 사용. 2026년 12월 실제 환율은 달라질 수 있음.
-  fx: { HKD: 175, MOP: 170, KRW: 1, asOf: "2026-11-15 (추정치 · MOP 100 ≈ ₩17,000 기준)" },
+  fx: { HKD: 172, MOP: 167, KRW: 1, asOf: "2026-11-22 (시장 기준환율 근처 · 실제 환전·카드 청구는 조금 더 비쌈)" },
 
   flights: [
     { id:"out", label:"출국", status:"CONFIRMED", flightNo:"UO617", airline:"HK Express (홍콩익스프레스)", date:"2026-12-23 (수)",
@@ -636,6 +641,9 @@ const tripData = {
     CUNHA:{ ko:"타이파 빌리지", zh:"官也街", sub:"Rua do Cunha, Taipa" },
     TAPSEAC:{ ko:"타슥 광장 크리스마켓", zh:"塔石廣場", sub:"Praça do Tap Seac" },
     NAPE:{ ko:"신구안 빛 축제", zh:"新口岸", sub:"NAPE · Light Up Macao" },
+    ZAPE:{ ko:"ZAPE 빛 축제 (베이징 거리)", zh:"北京街", sub:"Rua de Pequim · Light Up Macao" },
+    SCIENCE:{ ko:"마카오 과학관", zh:"澳門科學館", sub:"Macao Science Center · Light Up Macao" },
+    STATUE:{ ko:"황후상 광장 크리스마스 타운", zh:"皇后像廣場", sub:"Statue Square · 中環" },
     HZMB_MO:{ ko:"마카오 출국장 (다리)", zh:"港珠澳大橋 澳門口岸", sub:"HZMB Macau Port" },
     REGAL:{ ko:"홍콩 공항 호텔 Regal", zh:"富豪機場酒店", sub:"Regal Airport Hotel · 香港國際機場", addr:"No. 9 Cheong Tat Road, Chek Lap Kok" },
     TAIKWUN:{ ko:"타이쿤", zh:"大館", sub:"Tai Kwun · 中環" },
@@ -677,6 +685,9 @@ const tripData = {
     PEAKLOW:[22.27772,114.15955],
     SKY428:[22.271205,114.1502533],
     PIER7:[22.2870931,114.1612153],
+    STATUE:[22.2811,114.1597],
+    SCIENCE:[22.1862,113.5577],
+    ZAPE:[22.1913,113.5492],
     TSTPIER:[22.293763,114.168748],
     AOS:[22.2959261,114.1768374],
     HARBOUR:[22.2953381,114.1688303],
@@ -729,25 +740,25 @@ const tripData = {
       items:[
         { time:"03:45", geo:"ICN", place:"인천공항 제1터미널 도착", region:"인천", desc:["비행기 출발 3시간 전에 도착","짐은 1인당 20kg까지 부칠 수 있음"], move:"—", moveTime:"—", cost:"—", booking:"none", status:"LOCKED" },
         { time:"06:45–09:50", geo:"HKG_T1", mode:"flight", place:"비행기 UO617 인천 → 홍콩", region:"항공", desc:["HK Express · 홍콩공항 제1터미널 도착"], move:"비행기", moveTime:"4시간 5분", cost:"결제 완료", booking:"none", status:"CONFIRMED", key:true },
-        { time:"09:50–10:30", geo:"HKG_T1", mode:"walk", place:"홍콩공항 도착 → 마카오행 무료버스 카운터(E2)로", region:"홍콩", map:"Hong Kong International Airport Terminal 1", desc:["홍콩 입국심사는 받지 않음 — 공항 안에서 바로 마카오행 버스를 타는 방식","내리면 '환승(Transfer)' 표지판을 따라 E2 카운터로 이동","부친 짐은 홍콩에서 찾지 않음 — E2 카운터에 수하물표(짐 부칠 때 받은 스티커 영수증)를 보여주면 마카오까지 옮겨줌","홍콩 돈(HKD)·옥토퍼스 카드는 이날 필요 없음 → 12/26에 준비"], move:"공항 안 걷기", moveTime:"약 30–40분", cost:"—", booking:"required", needsCheck:true, status:"LOCKED" },
-        { time:"10:30–12:30", geo:"HZMB_MO", mode:"bus", place:"마카오행 무료버스 (Macau HK Airport Direct)", region:"이동", desc:["홍콩공항에서 다리(강주아오 대교)를 건너 마카오 입국장까지 바로 가는 무료버스","미리 예약해야 함 — 11/22부터 예약창 확인, 늦어도 11/23에 예약 (출발 시간도 예약할 때 고름)","12/26에 마카오 → 홍콩 갈 때 타는 유료 버스(골든버스)와는 다른 버스"], move:"무료 직통버스", moveTime:"약 1시간 30분–2시간", cost:"무료", booking:"required", needsCheck:true, status:"LOCKED", key:true, bookingRef:"macauAirportDirect" },
-        { time:"12:30–12:45", geo:"HZMB_MO", mode:"walk", place:"마카오 입국심사", region:"이동", map:"HZMB Macau Port", desc:["이번 여행의 첫 입국심사","심사 후 짐 찾고, 캐리어 끌고 '갤럭시(Galaxy)' 무료셔틀 타는 곳으로"], move:"걷기", moveTime:"약 15분 (+줄 서는 시간)", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"12:45–13:30", geo:"GALAXY", mode:"bus", place:"갤럭시 무료셔틀 → 갤럭시 호텔", region:"코타이", map:"Galaxy Macau Diamond Lobby", desc:["입국장 앞 버스 터미널에서 갤럭시 리조트 무료셔틀 탑승 (10:00–23:00, 10–25분마다, 약 25분)","갤럭시 'Diamond Lobby'에서 내린 뒤 건물 안으로 걸어서 숙소(Broadway)까지 5–10분","셔틀 줄이 너무 길면 택시 (약 20–25분 · MOP 120–150)"], move:"무료셔틀 + 걷기", moveTime:"기다리는 시간 포함 30–45분", cost:"무료 (택시면 MOP 120–150)", booking:"none", status:"LOCKED", key:true },
-        { time:"13:30–13:45", geo:"BROADWAY", mode:"walk", place:"숙소 Broadway Hotel 도착 · 짐 맡기기", region:"코타이", map:"Broadway Hotel Macau", desc:["체크인은 15:00부터 — 먼저 프런트에 짐만 맡기기","일찍 체크인 요청은 해뒀지만 확정은 아님"], move:"걷기 (갤럭시 건물 안)", moveTime:"5–10분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"13:45–15:00", geo:"BROADWAY", mode:"walk", food:true, place:"점심 — Broadway 푸드스트리트", region:"코타이", map:"Broadway Food Street Macau", desc:["호텔 바로 앞 길거리 식당가 — 완탕면, 돼지갈비 번 같은 마카오 서민 음식","예약 필요 없음"], move:"걷기 (호텔 바로 앞)", moveTime:"1–3분", cost:"2인 MOP 250 정도", booking:"none", status:"PLANNED" },
-        { time:"15:00–16:15", geo:"BROADWAY", mode:"walk", place:"체크인 · 낮잠", region:"코타이", map:"Broadway Hotel Macau", desc:["Broadway King 객실 · 3박 (12/23–12/26) · 조식 없음","새벽에 출발했으니 저녁 전에 푹 쉬기","요청사항(조용한 고층 객실 등)은 호텔 재량이라 보장 안 됨"], move:"—", moveTime:"—", cost:"결제 완료 (3박 ₩726,939)", booking:"done", status:"CONFIRMED" },
+        { time:"09:50–10:30", geo:"HKG_T1", mode:"walk", place:"홍콩공항 도착 → E2 카운터에서 버스 체크인 (10:30 마감)", region:"홍콩", map:"Hong Kong International Airport Terminal 1", desc:["⚠️ 부친 짐이 있으면 버스 출발 60분 전(10:30)까지 체크인 마감 — 내리자마자 바로 이동 (짐 없으면 30분 전 11:00)","위치: 제1터미널 5층 E2 환승구역 38–40번 카운터 · 홍콩 입국심사대로 나가지 말 것","내리면 '환승(Transfer)' 표지판을 따라 이동","준비물: 예약 확인증(PDF) · 여권 · ✍️ 서명한 무료표 신청서(Declaration) 2장 · 수하물표(짐 부칠 때 받은 스티커 영수증)","부친 짐은 홍콩에서 찾지 않음 — 수하물표를 보여주면 마카오까지 옮겨줌 (1인 1개 · 23kg · 세 변 합 158cm까지 무료)","홍콩 돈(HKD)·옥토퍼스 카드는 이날 필요 없음 → 12/26에 준비"], move:"공항 안 걷기", moveTime:"약 30–40분", cost:"—", booking:"done", status:"CONFIRMED", key:true },
+        { time:"11:30–13:15", geo:"HZMB_MO", mode:"bus", place:"마카오행 무료버스 11:30 (Macau HK Airport Direct · 7K1012)", region:"이동", desc:["예약 완료 · 성인 2명 · 무료 (MGTO 'Fly You to Macao' 프로모션)","홍콩공항에서 다리(강주아오 대교)를 건너 마카오 입국장까지 바로 가는 버스","당일 변경·취소 불가 (1–10일 전 HKD 60 · 10일 넘게 전 HKD 30 · 태풍 8호 이상은 무료)","12/26에 마카오 → 홍콩 갈 때 타는 유료 버스(골든버스)와는 다른 버스"], move:"무료 직통버스", moveTime:"약 1시간 30분", cost:"무료 (HKD 0)", booking:"done", status:"CONFIRMED", key:true },
+        { time:"13:15–13:30", geo:"HZMB_MO", mode:"walk", place:"마카오 입국심사", region:"이동", map:"HZMB Macau Port", desc:["이번 여행의 첫 입국심사","심사 후 짐 찾고, 캐리어 끌고 '갤럭시(Galaxy)' 무료셔틀 타는 곳으로"], move:"걷기", moveTime:"약 15분 (+줄 서는 시간)", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"13:30–14:15", geo:"GALAXY", mode:"bus", place:"갤럭시 무료셔틀 → 갤럭시 호텔", region:"코타이", map:"Galaxy Macau Diamond Lobby", desc:["입국장 앞 버스 터미널에서 갤럭시 리조트 무료셔틀 탑승 (10:00–23:00, 10–25분마다, 약 25분)","갤럭시 'Diamond Lobby'에서 내린 뒤 건물 안으로 걸어서 숙소(Broadway)까지 5–10분","셔틀 줄이 너무 길면 택시 (약 20–25분 · MOP 120–150)"], move:"무료셔틀 + 걷기", moveTime:"기다리는 시간 포함 30–45분", cost:"무료 (택시면 MOP 120–150)", booking:"none", status:"LOCKED", key:true },
+        { time:"14:15–14:30", geo:"BROADWAY", mode:"walk", place:"숙소 Broadway Hotel 도착 · 짐 맡기기", region:"코타이", map:"Broadway Hotel Macau", desc:["체크인은 15:00부터 — 먼저 프런트에 짐만 맡기기","일찍 체크인 요청은 해뒀지만 확정은 아님"], move:"걷기 (갤럭시 건물 안)", moveTime:"5–10분", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"14:30–15:30", geo:"BROADWAY", mode:"walk", food:true, place:"점심 — Broadway 푸드스트리트", region:"코타이", map:"Broadway Food Street Macau", desc:["호텔 바로 앞 길거리 식당가 — 완탕면, 돼지갈비 번 같은 마카오 서민 음식","예약 필요 없음"], move:"걷기 (호텔 바로 앞)", moveTime:"1–3분", cost:"2인 MOP 250 정도", booking:"none", status:"PLANNED" },
+        { time:"15:30–16:15", geo:"BROADWAY", mode:"walk", place:"체크인 · 낮잠", region:"코타이", map:"Broadway Hotel Macau", desc:["Broadway King 객실 · 3박 (12/23–12/26) · 조식 없음","새벽에 출발했으니 저녁 전에 푹 쉬기","요청사항(조용한 고층 객실 등)은 호텔 재량이라 보장 안 됨"], move:"—", moveTime:"—", cost:"결제 완료 (3박 ₩726,939)", booking:"done", status:"CONFIRMED" },
         { time:"16:15–16:30", geo:"COTAIW", mode:"walk", place:"걸어서 → 경전철 코타이 서(Cotai West)역", region:"이동", map:"Cotai West Station Macau", desc:["갤럭시를 지나 동쪽 — 갤럭시와 베네시안·파리지앵 사이 큰길(Avenida Cidade Nova)에 있는 역","숙소에서 직선 약 650m · 실제 걷는 길과 시간은 확인","🚕 택시 옵션: 피곤하면 숙소 → 영도죽 택시 약 20–25분 · MOP 100–130 예상"], move:"걷기", moveTime:"약 10–15분", cost:"—", booking:"none", needsCheck:true, status:"LOCKED" },
-        { time:"16:30–16:50", geo:"BARRA", mode:"rail", place:"경전철 타이파선 코타이 서 → 바하(Barra 媽閣)", region:"이동", map:"Barra Station Macau LRT", desc:["코타이 서 → 파이콕 → 스타디움 → 자키클럽 → 오션 → 바하 (5정거장)","바하역은 2023년 12월 개통 — 바로 가는지, 오션역에서 갈아타는지 현장 안내 확인","요금 MOP 10 안팎 예상 · 결제 수단(현금·마카오패스 등) 확인"], move:"경전철 (택시 옵션)", moveTime:"약 15–20분", cost:"MOP 10 안팎 (확인)", booking:"none", needsCheck:true, status:"LOCKED" },
+        { time:"16:30–16:50", geo:"BARRA", mode:"rail", place:"경전철 타이파선 코타이 서 → 바하(Barra 媽閣)", region:"이동", map:"Barra Station Macau LRT", desc:["코타이 서 → 파이콕 → 스타디움 → 자키클럽 → 오션 → 바하 (5정거장)","타이파선 직통 — 갈아타지 않음 (경전철 공식 노선도) · 5–10분마다 · 월–목 06:30–23:15","요금은 역 수에 따라 MOP 6–12 (바하–오션 바다 구간은 2역으로 계산) · 발매기는 현금·LRT 카드 위주, 거스름돈은 동전 → 잔돈 준비"], move:"경전철 (택시 옵션)", moveTime:"약 15–20분", cost:"1인 MOP 6–12", booking:"none", status:"LOCKED" },
         { time:"16:50–17:00", geo:"YINGDOU", mode:"walk", place:"걸어서 → 영도죽", region:"이동", map:"贏到粥 Macau", desc:["바하역에서 북쪽으로 약 500m","(선택) 마조묘(媽閣廟)가 바로 앞 — 18:00에 닫으니 일찍 도착하면 잠깐 들르기"], move:"걷기", moveTime:"약 10분", cost:"—", booking:"none", status:"LOCKED" },
         { photo:["yingdou"], time:"17:00–18:30", geo:"YINGDOU", mode:"walk", food:true, place:"★ 저녁 — 영도죽 贏到粥 (조개 훠궈)", region:"마카오 반도", map:"贏到粥 Macau", desc:["순더(順德)식 훠궈 · 대표 메뉴 卜卜蜆 — 끓으면 조개가 '톡톡' 열리는 조개 훠궈 · 동아(冬瓜) 죽 육수","먹는 순서: 해산물 → 고기 → 채소 → 마지막에 육수가 밴 죽","16:00–01:00 영업 안내 (2025년 글 기준) · 12/23 영업 확인","인기가 많아 예약 필수 — 전화번호는 구글맵 장소 페이지에서 확인"], move:"걷기", moveTime:"—", cost:"현장 결제", booking:"required", needsCheck:true, status:"LOCKED", key:true },
-        { time:"18:30–18:40", geo:"BARRA", mode:"walk", place:"걸어서 → 바하역", region:"이동", map:"Barra Station Macau LRT", desc:["식당에서 남쪽으로 약 500m"], move:"걷기", moveTime:"약 10분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"18:40–19:00", geo:"COTAIW", mode:"rail", place:"경전철 바하 → 코타이 서", region:"이동", map:"Cotai West Station Macau", desc:["5정거장 · 막차·환승 여부 확인","🚕 택시 옵션: 영도죽 → 런더너 약 20–25분 · MOP 100–130 예상"], move:"경전철 (택시 옵션)", moveTime:"약 15–20분", cost:"MOP 10 안팎 (확인)", booking:"none", needsCheck:true, status:"LOCKED" },
+        { time:"18:30–18:40", geo:"BARRA", mode:"walk", place:"걸어서 → 바하역", region:"이동", map:"Barra Station Macau LRT", desc:["식당에서 남쪽으로 약 500m","Light Up Macao 바하 레이저쇼 'Bloobs' (18:00–22:00) — 바하 안 정확한 위치는 미확인 · 가는 길에 보이면 구경"], move:"걷기", moveTime:"약 10분", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"18:40–19:00", geo:"COTAIW", mode:"rail", place:"경전철 바하 → 코타이 서", region:"이동", map:"Cotai West Station Macau", desc:["5정거장 · 직통 · 수요일 막차는 23:15쯤이라 여유 있음","🚕 택시 옵션: 영도죽 → 런더너 약 20–25분 · MOP 100–130 예상"], move:"경전철 (택시 옵션)", moveTime:"약 15–20분", cost:"1인 MOP 6–12", booking:"none", status:"LOCKED" },
         { time:"19:00–19:25", geo:"LONDONER", mode:"walk", place:"걸어서 → 런더너", region:"이동", map:"The Londoner Macao", desc:["코타이 서역에서 파리지앵 앞을 지나 런더너까지 약 800m"], move:"걷기", moveTime:"약 12–15분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"19:25–20:05", geo:"LONDONER", mode:"walk", place:"런더너 구경", region:"코타이", map:"The Londoner Macao", desc:["런던을 본뜬 리조트 — 빅벤 시계탑 외관, 크리스마스 트리·장식 사진","🥧 에그타르트집 있음: Lord Stow’s Bakery & Café (Londoner) — 2층 Shop 2113"], move:"—", moveTime:"—", cost:"간식 MOP 60 정도", booking:"none", status:"LOCKED" },
+        { time:"19:25–20:05", geo:"LONDONER", mode:"walk", place:"런더너 구경", region:"코타이", map:"The Londoner Macao", desc:["런던을 본뜬 리조트 — 빅벤 시계탑 외관, 크리스마스 트리·장식 사진","🎄 올해 테마 'G Bear' 곰 캐릭터 — 셰익스피어 홀 · '영국식 티타임' 포토존 · 크리스탈 골든 홀 트리 · G Bear 포토부스 (~1/3 · 미러미디어 12/7)","🥧 에그타르트집 있음: Lord Stow’s Bakery & Café (Londoner) — 2층 Shop 2113"], move:"—", moveTime:"—", cost:"간식 MOP 60 정도", booking:"none", status:"LOCKED" },
         { time:"20:05–20:15", geo:"PARISIAN", mode:"walk", place:"걸어서 → 파리지앵", region:"이동", map:"The Parisian Macao", desc:["런더너에서 약 530m"], move:"걷기", moveTime:"약 8분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"20:15–20:45", geo:"PARISIAN", mode:"walk", place:"파리지앵 에펠탑 조명쇼", region:"코타이", map:"The Parisian Macao Eiffel Tower", desc:["에펠탑 모형 조명쇼 — 18:15–24:00 사이 15분마다 하니까 시간 맞출 필요 없음","🥧 에그타르트집 있음: Élysée Bakery (Parisian) — 프랑스식 베이커리, 3층 Shop K302","에펠탑 전망대는 유료라 선택"], move:"—", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"20:15–20:45", geo:"PARISIAN", mode:"walk", place:"파리지앵 에펠탑 조명쇼", region:"코타이", map:"The Parisian Macao Eiffel Tower", desc:["에펠탑 모형 조명쇼 — 18:15–24:00 사이 15분마다 하니까 시간 맞출 필요 없음","🎄 로비에 17m 거꾸로 매달린 크리스마스 트리 (모엣 샹동 협업 · 1/3까지 · Little Steps) — 조명쇼 보고 로비로 · 옆 '모엣 리본 갤러리'에서 리본에 이름 넣어주기 무료","선택: 스튜디오 시티 'Coca-Cola Polarland' (11/23 ~ 1/3 · 8m 트리 · 눈 장식) — 동선 밖이라 기본 일정엔 안 넣음","🥧 에그타르트집 있음: Élysée Bakery (Parisian) — 프랑스식 베이커리, 3층 Shop K302","에펠탑 전망대는 유료라 선택"], move:"—", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"20:45–20:55", geo:"VENETIAN", mode:"walk", place:"건물 안으로 → 베네시안", region:"이동", map:"The Venetian Macao Grand Canal Shoppes", desc:["파리지앵과 베네시안은 건물 안으로 연결돼 있음 (약 700m)"], move:"걷기 (실내)", moveTime:"약 10분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"20:55–21:35", geo:"VENETIAN", mode:"walk", place:"베네시안 쇼핑몰 구경", region:"코타이", map:"The Venetian Macao Grand Canal Shoppes", desc:["베네치아 운하를 본뜬 실내 쇼핑몰 · 크리스마스 장식 (곤돌라는 유료라 선택)","🥧 에그타르트집 있음: Lord Stow’s Bakery & Café (Venetian) — Shop 870 & 308","피곤하면 줄이고 바로 숙소로"], move:"—", moveTime:"—", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"20:55–21:35", geo:"VENETIAN", mode:"walk", place:"베네시안 쇼핑몰 구경", region:"코타이", map:"The Venetian Macao Grand Canal Shoppes", desc:["베네치아 운하를 본뜬 실내 쇼핑몰 · 크리스마스 장식 (곤돌라는 유료라 선택)","🎄 종탑 앞 13m 트리(금색 장식 · 빨간 벨벳) + 그랜드 로비 대형 트리(수호 사자 조형물 옆) (~1/3 · 미러미디어 12/7)","🥧 에그타르트집 있음: Lord Stow’s Bakery & Café (Venetian) — Shop 870 & 308","피곤하면 줄이고 바로 숙소로"], move:"—", moveTime:"—", cost:"—", booking:"none", status:"LOCKED" },
         { time:"21:35–21:55", geo:["GALAXY","BROADWAY"], mode:"walk", place:"걸어서 숙소 복귀", region:"코타이", map:"Broadway Hotel Macau", desc:["베네시안 → 갤럭시 → 숙소 약 1.2km","다음 날은 마카오 구시가지(반도) 일정"], move:"걷기", moveTime:"약 17분", cost:"무료", booking:"none", status:"LOCKED" }
       ]},
     { day:2, start:"BROADWAY", date:"12/24 (목)", tab:"구시가지", title:"마카오 구시가지(반도) 걷기 → 1주년 저녁 North → 크리스마스 이브 공연", goals:["쏸라펀 → 세나도 광장 → 육포거리 망고모찌 → 성 바울 성당 → 몬테 요새 → 耿記點心 딤섬","★ 17:00 North 1주년 저녁","★ 19:30 House of Dancing Water 공연"],
@@ -756,13 +767,13 @@ const tripData = {
         { time:"10:45–10:50", geo:"SLF", mode:"walk", place:"걸어서 → 쏸라펀 가게", region:"이동", map:"酸辣粉 澳門新口岸北京街183F +85328700077", desc:["스타월드에서 북쪽 길(北京街)로 400m"], move:"걷기", moveTime:"5분", cost:"—", booking:"none", status:"LOCKED" },
         { photo:["suanlafen"], time:"10:50–11:50", geo:"SLF", mode:"walk", food:true, place:"첫 끼 — 쏸라펀 酸辣粉 (Suan La Fen)", region:"마카오 반도", map:"酸辣粉 澳門新口岸北京街183F +85328700077", desc:["쏸라펀 = 새콤하고 매콤한 국물의 중국 사천식 당면국수","추천: 소고기 쏸라펀 + 炸饅頭(튀긴 꽃빵)","현금 챙기기 (카드 안 될 수 있음) · 12/24 문 여는지 확인 필요"], move:"—", moveTime:"—", cost:"한 그릇 MOP 60–70+", booking:"none", needsCheck:true, status:"LOCKED" },
         { time:"11:50–12:10", geo:"SENADO", mode:"walk", place:"걸어서 → 세나도 광장", region:"이동", map:"Senado Square Macau", desc:["약 1.3km · 다리 아프면 택시 5분"], move:"걷기", moveTime:"20분", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"12:10–12:30", geo:"SENADO", mode:"walk", place:"세나도 광장", region:"마카오 반도", map:"Senado Square Macau", desc:["물결무늬 포르투갈 타일이 깔린 마카오 대표 광장 · 크리스마스 장식"], move:"—", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"12:10–12:30", geo:"SENADO", mode:"walk", place:"세나도 광장", region:"마카오 반도", map:"Senado Square Macau", desc:["물결무늬 포르투갈 타일이 깔린 마카오 대표 광장","🎄 올해 장식(시정서): 반투명 큐브로 쌓은 트리 · 큰 빛 터널 — 낮이라 불 켜진 모습은 못 봄","Mak Mak 체험관 (광장 Ritz 빌딩 · 무료 · 평일 12:00–18:00 · 1/3까지) — 마카오 관광 마스코트 전시 · 잠깐 들르기"], move:"—", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"12:30–12:40", geo:"DOMINIC", mode:"walk", place:"걸어서 → 육포거리 (성 도미니크 성당 지나서)", region:"이동", map:"St. Dominic's Church Macau", desc:["노란 성 도미니크 성당은 지나가면서 외관만 보기","육포거리까지 약 570m"], move:"걷기", moveTime:"10분", cost:"—", booking:"none", status:"LOCKED" },
         { warn:"육포 등 고기 가공품은 한국 반입 금지 — 기념품으로 사지 말 것 · 남으면 공항에서 버려야 함", photo:["jerky-street","mango-mochi"], time:"12:40–13:00", geo:"MOCHI", mode:"walk", food:true, place:"육포거리 — 육포 시식 · 망고모찌", region:"마카오 반도", map:"林記長洲糯米糍 38 Rua de São Paulo Macau", desc:["성 바울 성당 올라가는 길 — 가게마다 육포를 잘라서 맛보게 해줌","⚠️ 육포 등 고기 가공품은 한국으로 가져갈 수 없음 → 기념품으로 사지 말고 현지에서 맛만 보기 · 남으면 공항에서 버려야 함 (반입 시 과태료)","망고모찌: 林記長洲糯米糍 (38번지) — 얇은 찹쌀떡 안에 생망고가 크게 들어감","망고모찌 가게 영업시간은 확인 필요"], move:"—", moveTime:"—", cost:"간식 (현장)", booking:"none", needsCheck:true, status:"LOCKED" },
         { time:"13:00–13:30", geo:["STPAUL","MONTE"], mode:"walk", place:"성 바울 성당 유적 → 몬테 요새", region:"마카오 반도", map:"Ruins of St. Paul's Macau", desc:["성 바울 성당: 앞면 벽만 남은 마카오 상징 — 계단 위에서 사진","몬테 요새: 성당 옆 언덕 위 옛 요새 — 구시가지가 내려다보임 (오르막 약 240m)","요새 안 박물관은 시간상 생략"], move:"걷기", moveTime:"5–10분 (구간 합계)", cost:"무료", booking:"none", status:"LOCKED" },
-        { time:"13:30–13:40", geo:"MRGUNG", mode:"walk", place:"걸어서 → 耿記點心", region:"이동", map:"Mr. Gung 耿記點心 Macau", desc:["성 바울 성당 아래에서 서쪽(사리두 방향)으로 약 450m"], move:"걷기", moveTime:"약 6–8분", cost:"—", booking:"none", status:"LOCKED" },
-        { photo:["mrgung"], time:"13:40–14:30", geo:"MRGUNG", mode:"walk", food:true, place:"늦은 점심 — 耿記點心 Mr. Gung (딤섬)", region:"마카오 반도", map:"Mr. Gung 耿記點心 Macau", desc:["구글 평점 4.7 (리뷰 281개) · 1인 MOP 100–200 · 한국어 메뉴판 있음 (리뷰)","추천: 홍미창펀 · 하가우 · 샤오롱바오 · 무케이크(蘿蔔糕) · 커리 소내장","저녁이 17:00 North라 3–4가지만 나눠 먹기","22:00까지 영업 · 여는 시간과 12/24 영업 확인 · ☎ +853 2892 0980"], move:"걷기", moveTime:"—", cost:"1인 MOP 100–200", booking:"none", needsCheck:true, status:"LOCKED" },
-        { time:"14:30–15:00", geo:["LISBOA","STARWORLD"], mode:"walk", place:"걸어서 → 그랜드 리스보아 → 스타월드", region:"이동", map:"Grand Lisboa Macau", desc:["연꽃 모양 금색 건물(그랜드 리스보아) 보면서 내리막으로 약 2km","다리 아프면 택시로 숙소까지 (약 20분 · MOP 110–140)"], move:"걷기", moveTime:"약 25–30분", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"13:30–13:40", geo:"MRGUNG", mode:"walk", place:"걸어서 → 耿記點心", region:"이동", map:"Mr. Gung 耿記點心 Macau", desc:["성 바울 성당 아래에서 서쪽(사리두 방향)으로 약 450m","가는 길 근처 관첸 거리(Rua dos Ervanários) 골목에 'Luminescent Night' 장식 (12/1 ~ 1/10 · 빛 폭포 · 포토존) — 낮이라 장식만 · 정확한 위치는 구글맵 확인"], move:"걷기", moveTime:"약 6–8분", cost:"—", booking:"none", status:"LOCKED" },
+        { photo:["mrgung"], time:"13:40–14:30", geo:"MRGUNG", mode:"walk", food:true, place:"늦은 점심 — 耿記點心 Mr. Gung (딤섬)", region:"마카오 반도", map:"Mr. Gung 耿記點心 Macau", desc:["구글 평점 4.7 (리뷰 281개) · 1인 MOP 100–200 · 한국어 메뉴판 있음 (리뷰)","추천: 홍미창펀 · 하가우 · 샤오롱바오 · 무케이크(蘿蔔糕) · 커리 소내장","저녁이 17:00 North라 3–4가지만 나눠 먹기","22:00까지 영업 · 여는 시간과 12/24 영업 확인 · ☎ +853 2892 0980","✨ 나와서 근처 福隆新街(펠리시다데 거리)에서 윈 주관 'Starry Winter' (조명 · 마켓 · 공연) — 12/18–31 중 지정일 · 12/24 운영 여부와 시간 미확인 → 열려 있으면 지나가며 구경"], move:"걷기", moveTime:"—", cost:"1인 MOP 100–200", booking:"none", needsCheck:true, status:"LOCKED" },
+        { time:"14:30–15:00", geo:["LISBOA","STARWORLD"], mode:"walk", place:"걸어서 → 그랜드 리스보아 → 스타월드", region:"이동", map:"Grand Lisboa Macau", desc:["연꽃 모양 금색 건물(그랜드 리스보아) 보면서 내리막으로 약 2km","🎄 스타월드 바로 옆 MGM 마카오 로비 광장(그란데 프라사) — 쯔보 유리공예 테마 설치물 + 트리 · 5분만 들르기 (MGM 12/8 발표)","다리 아프면 택시로 숙소까지 (약 20분 · MOP 110–140)"], move:"걷기", moveTime:"약 25–30분", cost:"—", booking:"none", status:"LOCKED" },
         { time:"15:00–15:40", geo:["GALAXY","BROADWAY"], mode:"bus", place:"무료셔틀로 숙소 복귀", region:"이동", map:"StarWorld Hotel Macau", desc:["스타월드 → 갤럭시 무료셔틀 (약 35분) → 건물 안으로 숙소"], move:"무료셔틀", moveTime:"약 40분", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"15:40–16:20", geo:"BROADWAY", mode:"walk", place:"숙소에서 휴식 · 옷 갈아입기", region:"코타이", desc:["저녁 식사와 공연 전에 쉬기 (약 40분)"], move:"—", moveTime:"—", cost:"—", booking:"none", status:"LOCKED" },
         { time:"16:20–16:50", geo:"VENETIAN", mode:"walk", place:"숙소 → 베네시안 (North 식당)", region:"이동", map:"The Venetian Macao", desc:["걸어서 16–20분 또는 택시 5분","16:50까지 식당 도착"], move:"걷기 또는 택시", moveTime:"5–20분", cost:"택시면 MOP 40–60", booking:"none", status:"LOCKED" },
@@ -773,41 +784,45 @@ const tripData = {
         { time:"21:20–21:40", geo:"VENETIAN", mode:"walk", food:true, place:"CHAGEE 霸王茶姬 — 밀크티", region:"코타이", map:"CHAGEE The Venetian Macao", desc:["중국 인기 밀크티 브랜드 · 베네시안 3층 Shop 875","대표 메뉴: 伯牙絕弦 (자스민 녹차 밀크티)","크리스마스 이브 마감 시간 확인 필요"], move:"—", moveTime:"—", cost:"현장 결제", booking:"none", needsCheck:true, status:"LOCKED" },
         { time:"21:40–22:05", geo:["GALAXY","BROADWAY"], mode:"walk", place:"걸어서 숙소 복귀", region:"코타이", map:"Broadway Hotel Macau", desc:["베네시안 조명 보면서 갤럭시 지나 숙소로","공연 끝난 직후엔 택시 줄이 길어서 걷는 게 나음 (피곤하면 베네시안 택시 승강장)"], move:"걷기", moveTime:"20–25분", cost:"무료", booking:"none", status:"LOCKED" }
       ]},
-    { day:3, start:"BROADWAY", date:"12/25 (금·크리스마스)", tab:"크리스마스", title:"Casa Maquista 크리스마스 점심 → 타이파 빌리지 → 반도 크리스마스 밤 (타슥 광장 마켓 · 빛 축제) → 갤럭시 밤", goals:["★ 12:00 Casa Maquista 크리스마스 점심 (해산물 빠에야)","타이파 빌리지 산책 · 젤라또","반도 크리스마스 밤: 타슥 광장 마켓 → Light Up Macao 빛 축제 (2일차 코스는 다시 안 감)"],
+    { day:3, start:"BROADWAY", date:"12/25 (금·크리스마스)", tab:"크리스마스", title:"Casa Maquista 크리스마스 점심 → 타이파 빌리지 → 반도 크리스마스 밤 (타슥 광장 마켓 · 빛 축제) → 갤럭시 밤", goals:["★ 12:00 Casa Maquista 크리스마스 점심 (해산물 빠에야)","타이파 빌리지 산책 · 젤라또","반도 크리스마스 밤: 타슥 광장 마켓 → ZAPE 빛 축제 → ★ 과학관 3D 맵핑쇼 · Tipsy Glow (2일차 코스는 다시 안 감)"],
       items:[
         { time:"11:40–12:00", geo:"CASA", mode:"walk", place:"걸어서 → Casa Maquista", region:"이동", map:"Casa Maquista Taipa Houses Macau", desc:["숙소에서 북쪽으로 걸어서 약 15분 (식당은 '타이파 주택 박물관' 안에 있음)"], move:"걷기", moveTime:"약 15분", cost:"—", booking:"none", status:"LOCKED" },
-        { photo:["casa-maquista"], time:"12:00–13:30", geo:"CASA", mode:"walk", food:true, place:"★ 크리스마스 점심 — Casa Maquista 土生公館 (포르투갈 음식점)", region:"코타이", map:"Casa Maquista Taipa Houses Macau", desc:["마카오식 포르투갈 가정식 식당 — 포르투갈 요리에 중국·동남아 양념이 섞인 마카오 전통 음식(이걸 '매캐니즈'라고 부름)","100년 된 포르투갈풍 저택 안에 있음 · 1시간 30분","★ 꼭 먹을 메뉴: 해산물 빠에야","다른 대표 메뉴: 미트로프(Capela) · 생강 닭찜 · 대구 양배추 롤","아직 예약 전 — 예약창이 약 1개월 전에 열림 (12/25 점심은 11/23쯤 예상) → 11/22부터 '예약하기' 버튼으로 확인 · 메인 메뉴는 12:00부터"], move:"—", moveTime:"—", cost:"현장 결제", booking:"required", needsCheck:true, status:"LOCKED", key:true, bookingRef:"casaMaquista" },
-        { time:"13:30–14:00", geo:"CUNHA", mode:"walk", place:"타이파 빌리지 크리스마스 골목 산책", region:"타이파", map:"Rua do Cunha Taipa", desc:["Casa Maquista에서 걸어서 약 5분","파스텔색 포르투갈풍 골목과 쿤하 거리(먹자골목) 구경 · 사진"], move:"걷기", moveTime:"약 5분", cost:"무료", booking:"none", status:"LOCKED" },
+        { photo:["casa-maquista"], time:"12:00–13:30", geo:"CASA", mode:"walk", food:true, place:"★ 크리스마스 점심 — Casa Maquista 土生公館 (포르투갈 음식점)", region:"코타이", map:"Casa Maquista Taipa Houses Macau", desc:["마카오식 포르투갈 가정식 식당 — 포르투갈 요리에 중국·동남아 양념이 섞인 마카오 전통 음식(이걸 '매캐니즈'라고 부름)","100년 된 포르투갈풍 저택 안에 있음 · 1시간 30분","★ 꼭 먹을 메뉴: 해산물 빠에야","다른 대표 메뉴: 미트로프(Capela) · 생강 닭찜 · 대구 양배추 롤","예약 완료 (inline · 성인 2명) · 식사 시간 90분 제한 · 2명 모두 도착해야 자리 안내","변경·취소는 당일 11:31 전까지 온라인으로 (확인 메일의 View Details) · 메인 메뉴는 12:00부터"], move:"—", moveTime:"—", cost:"현장 결제", booking:"done", status:"CONFIRMED", key:true },
+        { time:"13:30–14:00", geo:"CUNHA", mode:"walk", place:"타이파 빌리지 크리스마스 골목 산책", region:"타이파", map:"Rua do Cunha Taipa", desc:["🌷 식당 앞길(Avenida da Praia)에서 시정서 겨울 꽃 전시 (12/19 ~ 2/12 · 화분 약 3만 개 · 운영 시간 미공개) — 나오면서 먼저 구경","Casa Maquista에서 걸어서 약 5분","파스텔색 포르투갈풍 골목과 쿤하 거리(먹자골목) 구경 · 사진"], move:"걷기", moveTime:"약 5분", cost:"무료", booking:"none", status:"LOCKED" },
         { photo:["lemoncello"], time:"14:00–14:20", geo:"LEMON", mode:"walk", food:true, place:"Lemoncello Gelato 檸檬車露 — 젤라또", region:"타이파", map:"Lemoncello Gelato Taipa Macau", desc:["구글 평점 4.3 젤라또 가게 (115 R. do Regedor)","추천 맛: 블랙망고 · 구아바 · 레몬 — 두 가지 맛 약 MOP 45","크리스마스 영업 확인 필요"], move:"걷기", moveTime:"3–5분", cost:"약 MOP 45", booking:"none", needsCheck:true, status:"LOCKED" },
         { time:"14:20–14:40", geo:"BROADWAY", mode:"walk", place:"걸어서 숙소 복귀", region:"이동", map:"Broadway Hotel Macau", desc:["타이파 빌리지 → 숙소 약 1.3km"], move:"걷기", moveTime:"20분", cost:"—", booking:"none", status:"LOCKED" },
         { time:"14:40–15:30", geo:"BROADWAY", mode:"walk", place:"숙소에서 휴식 · 짐 정리", region:"코타이", map:"Broadway Hotel Macau", desc:["내일 체크아웃이라 짐 미리 정리"], move:"—", moveTime:"—", cost:"—", booking:"none", status:"LOCKED" },
-        { time:"15:30–16:05", geo:"STARWORLD", mode:"bus", place:"갤럭시 무료셔틀 → 스타월드", region:"이동", map:"StarWorld Hotel Macau", desc:["2일차에 낮에 본 세나도 광장·성 바울 성당은 다시 가지 않고, 밤에만 볼 수 있는 마켓·빛 축제 위주","갤럭시 'Crystal Lobby'에서 스타월드행 무료셔틀 (약 35분)"], move:"무료셔틀", moveTime:"약 35분", cost:"무료", booking:"none", needsCheck:true, status:"LOCKED" },
+        { time:"15:30–16:05", geo:"STARWORLD", mode:"bus", place:"갤럭시 무료셔틀 → 스타월드", region:"이동", map:"StarWorld Hotel Macau", desc:["2일차에 낮에 본 세나도 광장·성 바울 성당은 다시 가지 않고, 밤에만 볼 수 있는 마켓·빛 축제 위주","갤럭시 'Crystal Lobby'에서 스타월드행 무료셔틀 (09:30–22:00 · 10–20분마다 · 약 35분)"], move:"무료셔틀", moveTime:"약 35분", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"16:05–16:25", geo:"TAPSEAC", mode:"walk", place:"걸어서 → 타슥 광장", region:"이동", map:"Tap Seac Square Macau", desc:["스타월드에서 북쪽으로 약 1km (오르막)","세나도 광장 쪽이 아닌 동쪽 큰길로 — 구글맵 도보 경로 확인"], move:"걷기", moveTime:"약 20분", cost:"—", booking:"none", status:"LOCKED" },
-        { photo:["tapseac-xmas-market"], time:"16:25–18:30", geo:"TAPSEAC", mode:"walk", food:true, place:"타슥 광장 크리스마스 마켓", region:"마카오 반도", map:"Tap Seac Square Macau", desc:["마카오 시정서 주최 · 2026-12-18 ~ 2027-01-02 · 입장 무료","선물·간식 가판 24곳 (크레페 · 에그와플 · 꼬치 · 애플파이 · 수공예품) · 회전목마 · 미니 기차 · 미로","🎠 놀이기구는 무료 · 15:00–22:00 — 당일 오전 10시부터 온라인 예약(1시간 단위, 15:00–21:00 시작), 현장 줄도 가능 · 슬라이드는 빨리 마감, 회전목마는 오후에도 잡히는 편 (2025년 기준)","🎭 공연 15:00 · 17:30 · 20:00 (2025년 기준) → 17:30 공연 보기","저녁은 마켓 간식으로 (점심을 Casa Maquista에서 든든히)","해 질 무렵(17:40쯤)부터 조명이 켜져 사진 찍기 좋음","운영 시간: 2025년 14:00–23:00, 12/24·25·31은 자정까지 — 2026년 발표 확인"], move:"—", moveTime:"—", cost:"간식 현장 결제", booking:"none", needsCheck:true, status:"LOCKED", key:true },
-        { time:"18:30–18:50", geo:"NAPE", mode:"walk", place:"걸어서 → 신구안(新口岸) 빛 축제 구역", region:"이동", map:"Macau Grand Prix Museum", desc:["타슥 광장에서 남동쪽 내리막으로 약 1km","그랑프리 박물관 주변이 2025년 신구안 전시 구역"], move:"걷기", moveTime:"약 15–20분", cost:"—", booking:"none", status:"LOCKED" },
-        { photo:["light-up-macao"], time:"18:50–20:30", geo:"NAPE", mode:"walk", food:true, place:"Light Up Macao 빛 축제 신구안 구역 + 야시장 먹거리 거리", region:"마카오 반도", map:"Macau Grand Prix Museum", desc:["빛 축제: 매일 18:00–22:00 무료 (2025년 12/6–1/11 기준 · 2026년 발표 확인)","신구안 구역: 그랑프리 박물관 일대 · 크리스마스 특별 행사(2025년 12/20–28)는 광저우 거리·베이징 거리 일대","야시장 먹거리 거리: 고메스 거리·하문 거리·나가사키 거리 — 금·토·일·공휴일 운영 → 12/25는 금요일·공휴일","2026년 전시 구역이 바뀌면 동선 다시 확인","끝나면 스타월드까지 걸어서 약 10분"], move:"걷기", moveTime:"—", cost:"무료 (먹거리 현장 결제)", booking:"none", needsCheck:true, status:"LOCKED", key:true },
-        { time:"20:30–21:20", geo:["STARWORLD","GALAXY"], mode:"bus", place:"스타월드 → 갤럭시 무료셔틀", region:"이동", map:"StarWorld Hotel Macau", desc:["신구안에서 스타월드까지 걸어서 약 10분","셔틀 막차 확인 (예전 기록상 22:00)"], move:"걷기 + 무료셔틀", moveTime:"약 45–60분", cost:"무료", booking:"none", needsCheck:true, status:"LOCKED" },
-        { time:"21:20–23:00", geo:["GALAXY","BROADWAY"], mode:"walk", place:"갤럭시 크리스마스 밤 — 다이아몬드 쇼 · 카지노", region:"코타이", map:"Galaxy Macau", desc:["다이아몬드 쇼: 로비에서 하는 무료 쇼 (거대한 다이아몬드가 올라옴) · 공휴일 자정까지","카지노는 만 21세 이상 · 여권 챙기기 · 안에서 사진 금지","끝나면 건물 안으로 숙소까지 걸어서"], move:"걷기 (건물 안)", moveTime:"5–10분", cost:"—", booking:"none", status:"LOCKED" }
+        { photo:["tapseac-xmas-market"], time:"16:25–18:30", geo:"TAPSEAC", mode:"walk", food:true, place:"타슥 광장 크리스마스 마켓", region:"마카오 반도", map:"Tap Seac Square Macau", desc:["마카오 시정서 주최 · 2026-12-18 ~ 2027-01-02 · 입장 무료","가판 24곳 — 선물 12곳 · 먹거리 12곳 (Macau Post Daily 11/30 · 다른 매체는 10곳 · 14곳) · 크레페 · 에그와플 · 꼬치 · 애플파이 · 트리와 포토존","🎠 놀이기구(회전목마 · 미니 기차 · 미로)는 무료 · 15:00–22:00 — 현장 줄 또는 온라인 예약 번호표 (시정서 발표 · 예약이 언제 열리는지는 미공개 → iam.gov.mo 확인)","🎭 공연은 돌아다니는 방식 — 산타 · 풍선 · 마술 · 비눗방울 (시정서 발표엔 시간표 없음 · 작년엔 15:00 · 17:30 · 20:00) → 가서 안내판 확인","저녁은 여기서 넉넉히 (점심을 Casa Maquista에서 든든히) — 뒤에 가는 Tipsy Glow는 가벼운 음식 위주","해 질 무렵(17:40쯤)부터 조명이 켜져 사진 찍기 좋음","운영 시간: 14:00–23:00 · 12/24·25·31은 자정까지 (시정서 발표)"], move:"—", moveTime:"—", cost:"간식 현장 결제", booking:"none", needsCheck:true, status:"LOCKED", key:true },
+        { time:"18:30–18:50", geo:"ZAPE", mode:"walk", place:"걸어서 → ZAPE 빛 축제 구역 (베이징 거리)", region:"이동", map:"Holiday Inn Macau Rua de Pequim", desc:["타슥 광장에서 남동쪽 내리막으로 약 1km — 홀리데이 인 뒤 베이징 거리(Rua de Pequim)로 · 구글맵 도보 경로 확인","2일차 첫 끼 쏸라펀 가게가 있던 거리 근처"], move:"걷기", moveTime:"약 15–20분", cost:"—", booking:"none", status:"LOCKED" },
+        { photo:["light-up-macao"], time:"18:50–19:15", geo:"ZAPE", mode:"walk", place:"Light Up Macao ZAPE 구역 — 광저우 거리 ~ 베이징 거리", region:"마카오 반도", map:"Holiday Inn Macau Rua de Pequim", desc:["빛 축제: 2026-12-05 ~ 2027-01-10 · 매일 18:00–22:00 무료 · 4개 구역(남만 · 북구 · 신구안 · ZAPE) + 바하 레이저쇼","ZAPE 주제 '반짝이는 길모퉁이' — 설치물 3점: Fountain of Starlit Wishes · Weather Garden · A Stroke of Light (광저우 거리 ~ 베이징 거리 · 공식 사이트) · 안내 부스는 홀리데이 인 뒤","25분만 보고 과학관으로 — 먹거리는 과학관 옆 Tipsy Glow에서","작년에 있던 고메스·하문·나가사키 거리 야시장은 올해 공식 안내에 없음 — 지나가다 열려 있으면 들르기"], move:"걷기", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"19:15–19:35", geo:"SCIENCE", mode:"bus", place:"버스 또는 걸어서 → 마카오 과학관", region:"이동", map:"Macao Science Center", desc:["공식 버스 안내: ZAPE 정류장 'Praceta de 1 de Outubro'와 '과학관' 정류장에 모두 서는 노선은 8번 — 타는 방향과 걸리는 시간은 현지 정류장·구글맵에서 확인","걸으면 동쪽 바닷가로 약 1.5km · 20분쯤 (구글맵 추정)","피곤하면 과학관은 건너뛰고 바로 스타월드로 (ZAPE에서 걸어서 5–10분) → 셔틀"], move:"버스 8번 또는 걷기", moveTime:"약 20분 (확인)", cost:"버스 1인 MOP 6", booking:"none", needsCheck:true, status:"LOCKED" },
+        { photo:["light-up-macao"], time:"19:35–20:30", geo:"SCIENCE", mode:"walk", food:true, place:"★ 마카오 과학관 3D 맵핑쇼 + Tipsy Glow — Light Up Macao '빛과 과학'", region:"마카오 반도", map:"Macao Science Center", desc:["과학관 벽면 3D 맵핑쇼 'Mak Mak: Where Imagination Begins' (8분) — 18:00부터 15분마다 · 마지막 21:45 (관광청 개막 발표) → 19:45 · 20:00 회차 보기","신구안 구역 설치물은 올해 전부 과학관 주변: 육교 IDEASBOOK · 앞마당 Holes · 방파제와 하트 나무 Rhizome · A Cup of Sweet Light · 바다 위 대형 Tipsy Glow Coffee Cup","🍷 Tipsy Glow (하트 나무 광장) — 12/20–27 매일 18:00–22:00 운영 확정 (공식 사이트) · 가판 15곳: 커피 · 간단한 음식 · 칵테일 · 수제 맥주 · 와인 · DJ 공연 → 저녁을 여기서 마저 채우기","가판이 식사용은 아니라 타슥 마켓에서 넉넉히 먹고 오기"], move:"—", moveTime:"—", cost:"무료 (먹거리 현장 결제)", booking:"none", status:"LOCKED", key:true },
+        { time:"20:30–21:35", geo:["STARWORLD","GALAXY"], mode:"bus", place:"걸어서 스타월드 → 갤럭시 무료셔틀", region:"이동", map:"StarWorld Hotel Macau", desc:["과학관에서 스타월드까지 걸어서 약 20분 (구글맵 확인 · 과학관 정류장 버스 3A · 8 · 12도 있음) → 21:00쯤 셔틀 탑승","스타월드 → 갤럭시 셔틀은 22:00까지 (갤럭시 공식 · 10–20분마다 · 약 35분) — 늦어도 21:30 전에 타기"], move:"걷기 + 무료셔틀", moveTime:"약 65분", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"21:35–23:00", geo:["GALAXY","BROADWAY"], mode:"walk", place:"갤럭시 크리스마스 밤 — 프롬나드 트리 · 다이아몬드 쇼 · 카지노", region:"코타이", map:"Galaxy Macau", desc:["다이아몬드 쇼: 로비에서 하는 무료 쇼 (거대한 다이아몬드가 올라옴) · 공휴일 자정까지","갤럭시 프롬나드 크리스마스 장식 (11/20 ~ 1/2·3): 7.5m 디올 트리(Opal Lobby) · 디올 3층 높이 설치물(Pearl Lobby) · 쇼메 트리(Promenade Central) · 움직이는 고양이 조형물 Jingle Paws(Jade Lobby)","East Square 기념품 마켓은 11:00–21:00이라 이 시간엔 닫음 — 낮에 셔틀 타러 갈 때 구경","카지노는 만 21세 이상 · 여권 챙기기 · 안에서 사진 금지","끝나면 건물 안으로 숙소까지 걸어서"], move:"걷기 (건물 안)", moveTime:"5–10분", cost:"—", booking:"none", status:"LOCKED" }
       ]},
-    { day:4, start:"BROADWAY", date:"12/26 (토)", tab:"홍콩 하루", title:"마카오 체크아웃 → 홍콩으로 → 딤섬 · 센트럴 골목 · 스타페리 · 북경오리 · 조명쇼 → 공항 호텔", goals:["짐은 공항 호텔(Regal)에 맡기고 시내로","딤섬 스퀘어 → 만모 사원 → 에스컬레이터 · 소호 → 타이쿤 → PMQ","노을 스타페리 · Peking Garden 북경오리 · WinterFest 조명쇼"],
+    { day:4, start:"BROADWAY", date:"12/26 (토)", tab:"홍콩 하루", title:"마카오 체크아웃 → 홍콩으로 → 딤섬 · 센트럴 골목 · 스타페리 · 북경오리 · 조명쇼 → 공항 호텔", goals:["짐은 공항 호텔(Regal)에 맡기고 시내로","딤섬 스퀘어 → 만모 사원 → 에스컬레이터 · 소호 → 타이쿤 → PMQ → 황후상 광장 크리스마스 타운","노을 스타페리 · 17:45 Peking Garden 북경오리 · 19:30 WinterFest 조명쇼 · 21:00 호텔"],
       items:[
         { time:"08:30–09:30", geo:"BROADWAY", mode:"walk", place:"아침 · 짐 싸기", region:"코타이", desc:["부칠 짐 20kg 넘는지 확인","남은 마카오 돈(MOP)은 여기서 쓰기"], move:"—", moveTime:"—", cost:"2인 MOP 200 정도", booking:"none", status:"PLANNED" },
         { time:"09:30–10:40", geo:["GALAXY","HZMB_MO"], mode:"bus", place:"체크아웃 → 무료셔틀로 마카오 출국장", region:"이동", map:"HZMB Macau Port", desc:["09:30 체크아웃 (마감 11:00)","갤럭시 'Diamond Lobby'에서 출국장행 무료셔틀 — 첫차 10:00이라 09:50까지 로비 도착","셔틀 줄이 길면 택시 (20–25분 · MOP 120–160)","연휴 직후 토요일이라 출국장이 붐빌 수 있음"], move:"무료셔틀 (또는 택시)", moveTime:"약 25분 + 기다리는 시간", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"10:40–12:15", geo:"HZMB_HK", mode:"bus", place:"골든버스 → 홍콩 입국장", region:"이동", desc:["마카오 출국심사 → 유료 셔틀버스(골든버스)로 다리 건너기 → 홍콩 입국심사","12/23에 탄 무료버스와는 다른 버스 (예약 없이 현장에서 표 구매)"], move:"골든버스", moveTime:"약 1시간 30분", cost:"1인 HKD 65", booking:"none", status:"LOCKED" },
         { time:"12:15–12:45", geo:"REGAL", mode:"bus", place:"B4 버스 → 공항 호텔 Regal에 짐 맡기기", region:"홍콩", map:"Regal Airport Hotel Hong Kong", desc:["다음 날 새벽 비행기라 마지막 밤은 공항 바로 옆 호텔","체크인(15:00) 전이라 프런트에 짐만 맡기고 시내로 (짐 보관은 현장 확인)"], move:"B4 버스 + 걷기", moveTime:"20분", cost:"1인 HKD 9.8", booking:"done", status:"LOCKED" },
-        { time:"12:45–13:15", geo:"HKSTN", mode:"rail", place:"공항철도 → 홍콩역 (시내 중심)", region:"홍콩", desc:["Airport Express · 24분 · 10분마다","2명이면 그룹표가 쌈 — 공항역 Airport Express 고객센터에서 'Group ticket 2명' 구매 (게이트 개찰기 아님)","옥토퍼스로 각자 찍으면 1인 HKD 115 안팎"], move:"공항철도", moveTime:"24분", cost:"2인 그룹표 HKD 170 (확인)", booking:"none", needsCheck:true, status:"PLANNED" },
+        { time:"12:45–13:15", geo:"HKSTN", mode:"rail", place:"공항철도 → 홍콩역 (시내 중심)", region:"홍콩", desc:["Airport Express · 24분 · 10분마다","2명이면 그룹표가 쌈 — 공항역 Airport Express 고객센터에서 'Group ticket 2명' 구매 (게이트 개찰기 아님)","옥토퍼스로 각자 찍으면 1인 HKD 115 안팎","MTR 안내 기준 2인 그룹표: 홍콩역 HKD 170 · 구룡역 HKD 150 — 요금 인상안이 나와 있어 출발 전 한 번 더 확인"], move:"공항철도", moveTime:"24분", cost:"2인 그룹표 HKD 170 (확인)", booking:"none", needsCheck:true, status:"PLANNED" },
         { time:"13:15–13:30", geo:"DIMSUM", mode:"walk", place:"걸어서 → 딤섬 스퀘어 (성완)", region:"이동", map:"Dim Sum Square Sheung Wan", desc:["홍콩역에서 서쪽으로 약 1km"], move:"걷기", moveTime:"15분", cost:"—", booking:"none", status:"LOCKED" },
         { time:"13:30–14:30", geo:"DIMSUM", mode:"walk", food:true, place:"점심 — 딤섬 스퀘어 聚點坊", region:"홍콩", map:"Dim Sum Square Sheung Wan", desc:["로컬 딤섬 전문점 · 구글 평점 4.0 (리뷰 3,000개 이상)","추천: 차슈바오(달콤한 바비큐 돼지고기 번) · 창펀(쌀피에 바삭한 튀김을 넣어 만 것 — 나오면 바로 먹기)","현금만 받는다는 후기가 많음 → 홍콩 달러 현금 챙기기","예약 없이 가는 곳이라 점심때 줄 설 수 있음 · 10:00부터 영업"], move:"—", moveTime:"—", cost:"2인 HKD 200–300 정도", booking:"none", needsCheck:true, status:"LOCKED" },
         { time:"14:30–14:45", geo:"MANMO", mode:"walk", place:"만모 사원 (할리우드 로드)", region:"홍콩", map:"Man Mo Temple Hollywood Road", desc:["딤섬집에서 언덕 위로 약 200m","천장에 매달린 나선형 향이 가득한 오래된 도교 사원 · 무료 · 08:00–18:00"], move:"걷기", moveTime:"5분", cost:"무료", booking:"none", status:"LOCKED" },
         { time:"14:45–15:15", geo:"ESCALATOR", mode:"walk", place:"미드레벨 에스컬레이터 — 타고 올라가며 소호 구경", region:"홍콩", map:"Central-Mid-Levels Escalator", desc:["언덕 위 주택가까지 이어지는 세계에서 가장 긴 야외 에스컬레이터 (약 800m)","10시 이후엔 올라가는 방향으로만 운행 — 중간에 내려서 소호 골목 구경","만모 사원에서 할리우드 로드 따라 걸어가 중간에서 타도 됨"], move:"걷기 + 에스컬레이터", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
-        { time:"15:15–16:00", geo:"TAIKWUN", mode:"walk", place:"타이쿤 大館", region:"홍콩", map:"Tai Kwun Hong Kong", desc:["옛 경찰서와 감옥을 고쳐 만든 문화공간 — 건물 사이 광장, 전시, 카페","에스컬레이터 바로 옆 · 입장 무료"], move:"걷기", moveTime:"3–5분", cost:"무료", booking:"none", status:"LOCKED" },
-        { time:"16:00–16:45", geo:"PMQ", mode:"walk", place:"PMQ 元創方", region:"홍콩", map:"PMQ Hong Kong", desc:["옛 경찰 기숙사를 고쳐 만든 디자인 소품 가게 거리","타이쿤에서 걸어서 약 5분 · 가게는 12:00부터"], move:"걷기", moveTime:"5분", cost:"무료 (쇼핑 별도)", booking:"none", status:"LOCKED" },
-        { time:"16:45–17:15", geo:"PIER7", mode:"walk", place:"걸어서 → 센트럴 스타페리 선착장 (7번 부두)", region:"이동", map:"Central Pier 7 Star Ferry", desc:["언덕을 내려와 바닷가 쪽으로 약 1.8km — 에스컬레이터 밑으로 내려와 퀸스 로드 센트럴 → 황후상 광장 → 선착장","가는 길 황후상 광장(Statue Square) = 작년 WinterFest 크리스마스 타운(20m 트리 · 크리스마스 마켓) 자리 — 2026년 위치는 확인","다리 아프면 MTR 센트럴역까지 걸은 뒤 지하도로 선착장"], move:"걷기", moveTime:"25–30분", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"15:15–16:00", geo:"TAIKWUN", mode:"walk", place:"타이쿤 大館", region:"홍콩", map:"Tai Kwun Hong Kong", desc:["옛 경찰서와 감옥을 고쳐 만든 문화공간 — 건물 사이 광장, 전시, 카페","에스컬레이터 바로 옆 · 입장 무료","크리스마스: 'Simple Gifts of Joy 2026' (12/1 ~ 1/3 · 무료) — 12m 트리 · 스테인드글라스 조명 · 무료 공연 · 서커스 행사 'Circus Plays' (12/11 ~ 1/1)"], move:"걷기", moveTime:"3–5분", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"16:00–16:30", geo:"PMQ", mode:"walk", place:"PMQ 元創方", region:"홍콩", map:"PMQ Hong Kong", desc:["옛 경찰 기숙사를 고쳐 만든 디자인 소품 가게 거리 · 30분만 둘러보기","타이쿤에서 걸어서 약 5분 · 가게는 12:00부터"], move:"걷기", moveTime:"5분", cost:"무료 (쇼핑 별도)", booking:"none", status:"LOCKED" },
+        { time:"16:30–16:50", geo:"STATUE", mode:"walk", place:"걸어서 → 황후상 광장", region:"이동", map:"Statue Square Central Hong Kong", desc:["언덕을 내려와 약 1.2km — 에스컬레이터 밑으로 내려와 퀸스 로드 센트럴 → 황후상 광장","다리 아프면 MTR 센트럴역 쪽 지하도로"], move:"걷기", moveTime:"약 20분", cost:"—", booking:"none", status:"LOCKED" },
+        { time:"16:50–17:05", geo:"STATUE", mode:"walk", place:"🎄 황후상 광장 크리스마스 타운 (WinterFest)", region:"홍콩", map:"Statue Square Central Hong Kong", desc:["WinterFest 크리스마스 타운 (11/18 ~ 1/5 · 무료) — 22m 트리 · 나무 오두막 마켓 · 열기구 터미널 · 크리스마스 기차역 장식 · 15분 구경","12/26 운영 (홍콩관광청): 타운 11:00–다음 날 01:30 · 마켓 12:00–22:00 · 장식 조명은 18:00부터라 이 시간엔 불 켜지기 전 (낮 모습)","붐비면 입장 통제 — 줄이 길면 바깥에서 트리만 보고 선착장으로 (17:15 페리가 우선)","선택: 센트럴 건물 9곳 조명쇼는 19:00부터 30분마다 (12/24–26은 새벽 1시쯤까지) — 보려면 저녁 뒤 스타페리로 다시 건너와야 해서 기본 일정엔 안 넣음"], move:"—", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"17:05–17:15", geo:"PIER7", mode:"walk", place:"걸어서 → 스타페리 선착장 (7번 부두)", region:"이동", map:"Central Pier 7 Star Ferry", desc:["광장에서 바닷가 쪽 육교로 약 600m","선착장 옆 Anchor Plaza에 Harbour Christmas Market (12/9 ~ 2/14 · 시간 미공개) — 지나가며 구경"], move:"걷기", moveTime:"약 10분", cost:"—", booking:"none", status:"LOCKED" },
         { time:"17:15–17:30", geo:"TSTPIER", mode:"ferry", place:"스타페리 → 침사추이", region:"홍콩", map:"Star Ferry Tsim Sha Tsui Pier", desc:["바다를 건너는 10분짜리 배 — 해 지기 직전(일몰 17:45쯤) 하버 풍경","옥토퍼스 카드나 동전으로 탑승"], move:"페리", moveTime:"10분", cost:"2인 HKD 10 정도", booking:"none", status:"LOCKED" },
-        { time:"17:30–18:00", geo:"CLOCK", mode:"walk", place:"침사추이 바닷가 · 시계탑에서 노을", region:"홍콩", map:"Tsim Sha Tsui Clock Tower", desc:["선착장 바로 옆 붉은 벽돌 시계탑 · 홍콩섬 노을과 야경 사진"], move:"걷기", moveTime:"2분", cost:"무료", booking:"none", status:"LOCKED" },
-        { time:"18:00–20:00", geo:"PEKING", mode:"walk", food:true, place:"저녁 — Peking Garden 北京樓 (북경오리)", region:"홍콩", map:"Peking Garden Star House Tsim Sha Tsui", desc:["북경오리 전문 중식당 · 스타페리 선착장 앞 Star House 3층 · 2시간 여유 있게","북경오리 반 마리 가능 (한 마리 HKD 418 정도 — 2024년 다른 지점 기준) · 계산서에 봉사료 10% 붙음","공휴일(박싱데이)이라 전화 예약 권장: +852 2735 8211 — 반 마리 가격도 같이 물어보기","창가 자리면 시계탑과 하버 야경이 보임 (후기)"], move:"걷기", moveTime:"2분", cost:"2인 HKD 500–700 예상", booking:"recommended", needsCheck:true, status:"LOCKED" },
-        { time:"20:00–20:30", geo:"CLOCK", mode:"walk", place:"WinterFest 조명쇼 — 시계탑 · 홍콩문화센터", region:"홍콩", map:"Hong Kong Cultural Centre", desc:["심포니 오브 라이트는 2026-11-18로 끝남 → 대신 WinterFest(11/18~1/5) 음악 조명쇼","시계탑과 홍콩문화센터 벽에 빛을 쏘는 쇼 · 식당(Star House) 바로 앞이라 걸어서 2분","보도 기준 보통 19:00–23:00 · 12/24–27은 늦게까지 연장 — 쇼 시작 시각은 공식 시간표로 확인","우주박물관 앞 대형 크리스털 볼(빛 구슬 7,000개)도 바로 옆"], move:"걷기", moveTime:"—", cost:"무료", booking:"none", needsCheck:true, status:"LOCKED" },
-        { time:"20:30–21:30", geo:["KOWLOON","REGAL"], pin:1, mode:"rail", place:"걸어서 구룡역 → 공항철도 → 공항 호텔 Regal 체크인", region:"홍콩", map:"Regal Airport Hotel Hong Kong", desc:["Star House → 캔턴 로드 북쪽으로 → Elements 몰 안 구룡역까지 걷기 약 20분 (짐 없음 · 다리 아프면 택시 10분)","공항철도 구룡역 → 공항역 약 22분 → 걸어서 Regal (T1과 연결)","2명이면 구룡역 고객센터에서 그룹표 구매","Superior 객실 · 조식 없음 · 예약 완료","체크인 후 T2 체크인 카운터 가는 길 한 번 걸어보기 · 03:30 기상이라 22:30 전에 자기"], move:"걷기 + 공항철도", moveTime:"약 1시간", cost:"2인 그룹표 HKD 150–170 (확인) · 숙박 결제 완료 (₩188,829)", booking:"done", status:"CONFIRMED" }
+        { time:"17:30–17:45", geo:"CLOCK", mode:"walk", place:"침사추이 바닷가 · 시계탑에서 노을", region:"홍콩", map:"Tsim Sha Tsui Clock Tower", desc:["선착장 바로 옆 붉은 벽돌 시계탑 · 홍콩섬 노을 사진 (15분 · 야경은 저녁 뒤 조명쇼 때)","바로 옆 쇼핑몰 하버시티에 크리스마스 장식 'Christmas Togetherness' (11/19 ~ 1/3)"], move:"걷기", moveTime:"2분", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"17:45–19:30", geo:"PEKING", mode:"walk", food:true, place:"저녁 — Peking Garden 北京樓 (북경오리)", region:"홍콩", map:"Peking Garden Star House Tsim Sha Tsui", desc:["북경오리 전문 중식당 · 스타페리 선착장 앞 Star House 3층 · 1시간 45분","토·일·공휴일 저녁은 17:30부터 (Maxim's 공식 · 평일은 18:00) — 12/26은 토요일이라 17:45 가능 · 예약 전화 때 확인","북경오리 반 마리 가능 (한 마리 HKD 418 정도 — 2024년 다른 지점 기준) · 계산서에 봉사료 10% 붙음","공휴일(박싱데이)이라 전화 예약 권장: +852 2735 8211 — 반 마리 가격도 같이 물어보기","창가 자리면 시계탑과 하버 야경이 보임 (후기)"], move:"걷기", moveTime:"2분", cost:"2인 HKD 500–700 예상", booking:"recommended", needsCheck:true, status:"LOCKED" },
+        { time:"19:30–20:00", geo:"CLOCK", mode:"walk", place:"WinterFest 조명쇼 — 시계탑 · 홍콩문화센터", region:"홍콩", map:"Hong Kong Cultural Centre", desc:["심포니 오브 라이트는 2026-11-18로 끝남 → 대신 WinterFest(11/18~1/5) 음악 조명쇼","시계탑과 홍콩문화센터 벽에 빛을 쏘는 쇼 · 식당(Star House) 바로 앞이라 걸어서 2분","매일 19:00–23:00 · 12/24–27은 새벽 1시까지 연장 (홍콩관광청) — 회차 간격은 안내가 없어 가서 다음 회차 기다리기","보기 좋은 곳: 홍콩문화센터 전망 데크 · 미술관과 우주박물관 바깥","문화센터 · 미술관 · 우주박물관 벽에 오로라를 주제로 한 크리스마스 콘서트 영상 · 우주박물관 앞 대형 스노글로브(빛 구슬 7,000개)도 바로 옆","선택: 차이나 홍콩 시티 카부트 크리스마스 마켓 (캔턴 로드 33 · 12/24–27 · 14:00–20:00 · 무료) — 20:00에 끝나고 저녁이 17:45라 기본 일정으로는 못 감"], move:"걷기", moveTime:"—", cost:"무료", booking:"none", status:"LOCKED" },
+        { time:"20:00–21:00", geo:["KOWLOON","REGAL"], pin:1, mode:"rail", place:"걸어서 구룡역 → 공항철도 → 공항 호텔 Regal 체크인", region:"홍콩", map:"Regal Airport Hotel Hong Kong", desc:["Star House → 캔턴 로드 북쪽으로 → Elements 몰 안 구룡역까지 걷기 약 20분 (짐 없음 · 다리 아프면 택시 10분)","공항철도 구룡역 → 공항역 약 22분 → 걸어서 Regal (T1과 연결)","2명이면 구룡역 고객센터에서 그룹표 구매","Superior 객실 · 조식 없음 · 예약 완료","체크인 후 T2 체크인 카운터 가는 길 한 번 걸어보기 · 03:30 기상이라 22:00 전에 자기 (저녁을 30분 당겨 21:00쯤 도착)","선택: 서구룡 WestK 크리스마스 타운 (아트파크 · 12m 트리 · 마켓 · 무료 · 12/26은 12:00–다음 날 01:00) — 구룡역에서 걸어서 약 15분(추정) · 들르면 30–40분 더 걸려 호텔 도착이 늦어지니 체력 남을 때만 · 마켓 시간은 미공개"], move:"걷기 + 공항철도", moveTime:"약 1시간", cost:"2인 그룹표 HKD 150 (확인) · 숙박 결제 완료 (₩188,829)", booking:"done", status:"CONFIRMED" }
       ]},
     { day:5, date:"12/27 (일)", tab:"귀국", title:"새벽 퇴실 → 제2터미널 체크인 → 제1터미널 출국 → 귀국", goals:["03:50 호텔 퇴실","04:15 제2터미널에서 짐 부치기","07:15 비행기"],
       items:[
@@ -857,9 +872,9 @@ const tripData = {
       links:[{label:"공식 페이지", url:"https://www.parisianmacao.com/"}], map:"The Parisian Macao Eiffel Tower" },
     { id:"xmas", name:"크리스마스 이벤트 (리조트·Light Up Macau)", needsCheck:true, status:"PLANNED", venue:"런더너·갤럭시·City of Dreams·시내",
       style:"대형 트리·장식, 리조트 크리스마스 캠페인, 빛 축제", runtime:"—",
-      times:"2026년 행사 미공개 — 2025년 참고: 갤럭시 겨울 테마(~1월 초), CoD 10m 트리, Light Up Macau 12/6–1/11", dates:"추후 확인 필요", price:"대부분 무료", seats:"—",
-      promo:"—", reviews:"—", pros:["이번 여행 시즌과 일치"], cons:["2026 상세 미공개"], rating:4, booked:false,
-      links:[{label:"마카오 관광청 행사", url:"https://www.macaotourism.gov.mo/en/whatson"},{label:"런더너 공연·이벤트", url:"https://www.londonermacao.com/macau-events-shows.html"}], map:"Cotai Strip Macau" }
+      times:"갤럭시 프롬나드 트리·장식 11/20–1/3 · 타슥 광장 마켓 12/18–1/2 · Light Up Macao 12/5–1/10 매일 18:00–22:00 · 파리지앵 17m 거꾸로 트리 ~1/3 · 스튜디오 시티 Coca-Cola Polarland 11/23–1/3 · 세나도 광장 큐브 트리·빛 터널 · 베네시안 종탑 앞 13m 트리 · 런더너 G Bear 장식 (샌즈 3곳 ~1/3) · MGM 코타이 'La La Lights' 롤러스케이트·조명 쇼 + 크리스마스 빌리지 ~1/17 매일 13:00 · 15:00 · 16:30 · 18:00 (무료 여부 미기재 · 동선 밖) · MGM 마카오 로비 유리공예 설치물·트리 · 福隆新街 Starry Winter 12/18–31 중 지정일 (미확인)", dates:"행사별로 다름 — 여행 기간(12/23–26)엔 모두 진행 중", price:"대부분 무료", seats:"—",
+      promo:"—", reviews:"—", pros:["이번 여행 시즌과 일치"], cons:["福隆新街 Starry Winter 날짜·시간 미확인"], rating:4, booked:false,
+      links:[{label:"마카오 관광청 행사", url:"https://www.macaotourism.gov.mo/en/whatson"},{label:"런더너 공연·이벤트", url:"https://www.londonermacao.com/macau-events-shows.html"},{label:"MGM 크리스마스 발표 (12/8)", url:"https://en.mgmchinaholdings.com/media-releases?item=887"}], map:"Cotai Strip Macau" }
   ],
 
   // 확정 숙소 2곳 (상세 예약 정보는 meta.hotelPlan / meta.hkHotelPlan)
@@ -897,8 +912,9 @@ const tripData = {
       desc:"구글 평점 4.3 (리뷰 633개) 젤라또 가게. D3 타이파 점심 후 디저트로 확정.",
       locNote:"☎ +853 2858 3396 · 크리스마스 영업 확인",
       links:[{label:"Google Maps (저장한 장소)", url:"https://maps.app.goo.gl/DZgRA83u7wUhsYi98"}] },
-    { region:"코타이", name:"Casa Maquista 土生公館", category:"포르투갈 음식점 · 마카오식 포르투갈 가정식(매캐니즈)", menu:"Capela(미트로프), 생강 닭찜(Galinha Chau Chau Parida), 바칼라우 양배추 롤", price:"현장 결제 (식비 예산 참조)", location:"Avenida da Praia, Taipa (Taipa Houses-Museum 안)", hours:"10:00–22:00 · 메인 12시부터 · 라스트 오더 21:15", booking:"required", wait:"예약 대기 (inline · 약 1개월 전 오픈)", day:"D3 크리스마스 점심 (12/25 12:00–13:30)", status:"PLANNED", needsCheck:true, map:"Casa Maquista Taipa Houses Macau", bookingRef:"casaMaquista",
-      desc:"포르투갈 음식점 — 포르투갈 요리에 중국·동남아 양념이 섞인 마카오 전통 음식(매캐니즈). 100년 된 포르투갈풍 저택 안. 12/25 12:00 크리스마스 점심으로 확정, 예약은 예약창이 열리면 진행.",
+    { region:"코타이", name:"Casa Maquista 土生公館", category:"포르투갈 음식점 · 마카오식 포르투갈 가정식(매캐니즈)", menu:"Capela(미트로프), 생강 닭찜(Galinha Chau Chau Parida), 바칼라우 양배추 롤", price:"현장 결제 (식비 예산 참조)", location:"Avenida da Praia, Taipa (Taipa Houses-Museum 안)", hours:"10:00–22:00 · 메인 12시부터 · 라스트 오더 21:15", booking:"done", wait:"예약 완료", day:"D3 크리스마스 점심 (12/25 12:00–13:30)", status:"CONFIRMED", map:"Casa Maquista Taipa Houses Macau",
+      reservation:{ date:"2026-12-25 (금)", time:"12:00", guests:"성인 2명", request:"식사 90분 제한 · 변경·취소는 당일 11:31 전까지 온라인" },
+      desc:"포르투갈 음식점 — 포르투갈 요리에 중국·동남아 양념이 섞인 마카오 전통 음식(매캐니즈). 100년 된 포르투갈풍 저택 안. 12/25 12:00 크리스마스 점심 예약 완료 (inline).",
       locNote:"☎ / WhatsApp +853 6217 6332 · 예약창 오픈(12/25는 11/23경 예상) 후 inline에서 성인 2명 12:00 예약 · 이름·연락처는 직접 입력",
       menuMemo:[ ["★ 해산물 빠에야 (꼭 먹기)","Seafood Paella"] ],
       links:[{label:"Instagram", url:"https://www.instagram.com/casamaquista"}] },
@@ -945,15 +961,16 @@ const tripData = {
       locNote:"D2 공연 끝나고 숙소 가는 길에 들름 · 22:00 마감 · 크리스마스 영업시간 확인" },
     { region:"홍콩", name:"딤섬 스퀘어 聚點坊 (성완)", category:"딤섬 전문점 · D4 점심 확정", menu:"차슈바오 · 창펀(에그롤 쌀국수 롤)", price:"2인 HKD 200–300 정도", location:"78 Jervois St, Sheung Wan (홍콩역에서 도보 15분)", hours:"10:00부터", booking:"none", wait:"점심 피크 줄 설 수 있음", day:"D4 점심 (12/26 13:30–14:30)", status:"PLANNED", needsCheck:true, map:"Dim Sum Square Sheung Wan",
       desc:"구글 평점 4.0 (리뷰 3,071개) 로컬 딤섬집.", locNote:"☎ +852 2851 8088 · 현금만 받는다는 후기 많음 → HKD 현금 준비" },
-    { region:"홍콩", name:"Peking Garden 北京樓 (침사추이 Star House)", category:"북경오리 전문 중식당 · D4 저녁 확정", menu:"북경오리 (반 마리 가능)", price:"한 마리 HKD 418 정도 (2024 몽콕점 기준) · 봉사료 10% · 2인 HKD 500–700 예상", location:"3/F Star House, 3 Salisbury Rd, Tsim Sha Tsui (스타페리 선착장 바로 앞)", hours:"점심 11:30–15:00 · 저녁 18:00–22:30 (Maxim's 기준)", booking:"recommended", wait:"공휴일 예약 권장", day:"D4 저녁 (12/26 18:00–20:00)", status:"PLANNED", needsCheck:true, map:"Peking Garden Star House Tsim Sha Tsui",
+    { region:"홍콩", name:"Peking Garden 北京樓 (침사추이 Star House)", category:"북경오리 전문 중식당 · D4 저녁 확정", menu:"북경오리 (반 마리 가능)", price:"한 마리 HKD 418 정도 (2024 몽콕점 기준) · 봉사료 10% · 2인 HKD 500–700 예상", location:"3/F Star House, 3 Salisbury Rd, Tsim Sha Tsui (스타페리 선착장 바로 앞)", hours:"평일 점심 11:30–15:00 · 저녁 18:00–22:30 / 토·일·공휴일 점심 11:30–15:30 · 저녁 17:30–22:30 (Maxim's 공식)", booking:"recommended", wait:"공휴일 예약 권장", day:"D4 저녁 (12/26 17:45–19:30)", status:"PLANNED", needsCheck:true, map:"Peking Garden Star House Tsim Sha Tsui",
       desc:"Maxim's 그룹 북경요리 전문점 · 구글 평점 3.8 (리뷰 1,582개) · 북경오리·춘권 호평.", locNote:"☎ +852 2735 8211 전화 예약 (온라인 예약 없음) · 반 마리 가격 확인 · 창가 자리는 시계탑·하버 야경",
       links:[{label:"Google Maps (저장한 장소)", url:"https://maps.app.goo.gl/a3HAZKb3GnPYyQfB9"}] }
   ],
 
   transport: [
-    { name:"Macau HK Airport Direct — 12/23 HKG → Macao", recommended:true, needsCheck:true, status:"LOCKED",
-      rows:{ "구간":"홍콩공항 T1 제한구역(E2 카운터) → HZMB Macao Port", "입국심사":"홍콩 입국 없음 → 마카오 口岸에서 마카오 입국", "가격":"무료 (프로모션 대상)", "예약":"필요 · 예약 대기 — 2026-10-06 확인 시 달력은 11/06까지 선택 가능 (약 30~31일 전부터로 보임)", "예약 시점":"11/22(일)부터 예약창 확인 · 늦어도 11/23(월) 예약 시도", "수하물":"위탁수하물이 있는 경우 홍콩공항에서 직접 수하물을 찾지 않고 E2 환승 카운터로 이동해 baggage tag receipt를 제시하여 수하물 이송 절차를 진행한다. 실제 예약 시 운영 안내를 다시 확인.", "운행·소요":"예약 페이지에서 확인" },
-      note:"12/23 메인 동선. 예약 가능 기간은 운영사 정책에 따라 변경될 수 있으므로 11/22에 실제 예약 페이지에서 다시 확인.", links:[], bookingRef:"macauAirportDirect" },
+    { name:"Macau HK Airport Direct — 12/23 HKG → Macao 11:30 (예약 완료)", recommended:true, status:"CONFIRMED",
+      booking:{ confirmationNo:"비공개", bookingNo:"비공개", ticketNo:"비공개" },
+      rows:{ "구간":"홍콩공항 T1 5층 E2 환승구역 38–40번 카운터 → HZMB Macao Port", "버스":"2026-12-23 11:30 출발 · 7K1012 · 성인 2명", "입국심사":"홍콩 입국 없음 → 마카오 口岸에서 마카오 입국", "가격":"무료 (MGTO 'Fly You to Macao' 프로모션 · HKD 0)", "체크인 마감":"부친 짐 있으면 출발 60분 전(10:30) · 짐 없으면 30분 전(11:00)", "준비물":"예약 확인증 PDF · 여권 · 인쇄해서 서명한 무료표 신청서(Declaration) 2장 (확인증 PDF 4–5쪽)", "변경·취소":"당일 불가 · 1–10일 전 HKD 60 · 10일 넘게 전 HKD 30 · 태풍 8호 이상은 무료", "수하물":"1인 1개 무료 (23kg · 세 변 합 158cm) · 추가 1개 HKD 90 · 홍콩에서 짐 안 찾고 E2 카운터에 수하물표 제시" },
+      note:"예약 확인증: 프로젝트 폴더의 WEB…pdf (Gmail에도 있음). UO617 도착 09:50 → 체크인 마감 10:30까지 40분뿐이라 내리자마자 바로 E2로.", links:[] },
     { name:"HZMB Shuttle Bus (Golden Bus · 港珠澳大橋穿梭巴士) — 12/26 Macao → HK", recommended:true, status:"LOCKED",
       rows:{ "운행":"24시간 · 피크 5분 / 평시 10–15분 간격", "소요":"버스 약 45분 + 홍콩·마카오 출입경", "가격":"HKD 65 (06:00–23:59) / HKD 70 (00:00–05:59)", "예약":"불필요 (현장 구매)", "입국심사":"HZMB 홍콩 口岸·마카오 口岸에서 각각", "수하물":"직접 들고 탑승 (캐리어 가능)", "첫차/막차":"24시간 운행", "야간":"가능" },
       note:"12/26에만 사용 (일반 유료 · 홍콩 口岸에서 홍콩 입국). 홍콩 口岸 → B4 버스(HKD 9.8, 24시간, 약 10분)로 공항·Regal Airport Hotel. 12/23에는 사용하지 않음 (Macau HK Airport Direct 이용).",
@@ -969,7 +986,7 @@ const tripData = {
     { category:"교통", item:"HZMB 골든버스 편도(12/26) + B4 버스 (2인) · 12/23 Macau HK Airport Direct는 무료", amount:150, currency:"HKD" },
     { category:"교통", item:"마카오 경전철 4번 (D1 바하 왕복 · 2인) + 비상용 택시 1번 · 갤럭시 셔틀은 무료", amount:200, currency:"MOP" },
     { category:"교통", item:"홍콩 공항철도 2번 (2인 그룹표) · 스타페리 · 예비 택시 1번", amount:450, currency:"HKD" },
-    { category:"관광", item:"마카오 — 타슥 마켓 놀이기구 등 (나머지 관광지는 무료)", amount:100, currency:"MOP" },
+    { category:"관광", item:"마카오 — 소소한 입장료·체험 예비 (타슥 마켓 놀이기구·관광지는 무료)", amount:100, currency:"MOP" },
     { category:"관광", item:"홍콩 — 만모 사원·타이쿤·PMQ·조명쇼 무료 · 소소한 입장료", amount:100, currency:"HKD" },
     { category:"식비", item:"D1 점심 Broadway 푸드스트리트 · 저녁 영도죽 조개 훠궈 (2인)", amount:700, currency:"MOP" },
     { category:"식비", item:"D2 쏸라펀 · 耿記點心 딤섬 · North 1주년 저녁 (2인)", amount:1150, currency:"MOP" },
@@ -991,9 +1008,10 @@ const tripData = {
   checklist: [
     { id:"flight-out", label:"항공권: 인천 → 홍콩 UO617 (12/23 06:45) — 예약 완료", ref:"PNR 비공개 · 비공개", status:"CONFIRMED", done:true },
     { id:"flight-ret", label:"항공권: 홍콩 → 인천 UO618 (12/27 07:15) — 예약 완료", ref:"PNR 비공개 · 비공개", status:"CONFIRMED", done:true },
-    { id:"airport-direct", label:"[예약 대기] Macau HK Airport Direct 무료버스 — 12/23 HKG → Macao · 성인 2명", ref:"11/22 확인 · 11/23 예약 시도", needsCheck:true, status:"LOCKED", bookingRef:"macauAirportDirect" },
-    { id:"casa-maquista", label:"[예약 대기] Casa Maquista 土生公館 — 12/25 12:00 크리스마스 점심 · 성인 2명", ref:"inline 예약창 약 1개월 전 오픈 · 11/22부터 확인 (11/23경 예상)", needsCheck:true, status:"LOCKED", bookingRef:"casaMaquista" },
-    { id:"d4-restaurants", label:"Peking Garden 전화 예약 — 12/26 18:00 · 성인 2명", ref:"☎ +852 2735 8211 · 반 마리 가격 확인 · 창가 자리 요청", needsCheck:true, status:"PLANNED" },
+    { id:"airport-direct", label:"버스: Macau HK Airport Direct 12/23 11:30 HKG → Macao — 예약 완료 (성인 2명 · 무료)", ref:"예약번호: 비공개 · 체크인 10:30 마감 (E2 38–40번)", status:"CONFIRMED", done:true },
+    { id:"airport-direct-declaration", label:"✍️ 무료버스 신청서(Declaration) 2장 인쇄 · 두 사람 서명", ref:"예약 확인증 PDF 4–5쪽 · 12/23 E2 카운터에 제출 (안 가져가면 무료표 못 받을 수 있음)", status:"PLANNED" },
+    { id:"casa-maquista", label:"식당: Casa Maquista 土生公館 12/25 12:00 — 예약 완료 (크리스마스 점심 · 성인 2명)", ref:"inline 예약 · 확인 메일 수신 · 식사 90분 · 변경·취소는 당일 11:31 전까지", status:"CONFIRMED", done:true },
+    { id:"d4-restaurants", label:"Peking Garden 전화 예약 — 12/26 17:45 · 성인 2명", ref:"☎ +852 2735 8211 · 반 마리 가격 확인 · 창가 자리 요청", needsCheck:true, status:"PLANNED" },
     { id:"show-hodw-confirmed", label:"공연: House of Dancing Water 12/24 19:30 — 예약 완료 (Grand · Section 500 · Row C · Seats 512–513 · Early Bird × 2)", ref:"예약번호: 비공개 · MOP 1,756 · 전자티켓 2장", status:"CONFIRMED", done:true },
     { id:"hotel-macau-confirmed", label:"마카오 호텔: Broadway Hotel 12/23–12/26 (3박) — 예약 완료", ref:"예약번호: 비공개 · NOL · Broadway King · 조식 불포함 · ₩726,939", status:"CONFIRMED", done:true },
     { id:"hotel-hkg-confirmed", label:"홍콩 호텔: Regal Airport Hotel 12/26–12/27 (1박) — 예약 완료", ref:"예약번호: 비공개 · NOL · Superior Room · 조식 불포함 · ₩188,829", status:"CONFIRMED", done:true },
@@ -1008,35 +1026,36 @@ const tripData = {
   ],
 
   priority: [
-    { when:"✔ 예약 완료", items:["항공권 왕복 UO617 / UO618","마카오 Broadway Hotel 3박 (12/23–12/26)","North / 북방관 12/24 17:00 (성인 2명)","House of Dancing Water 12/24 19:30 (Grand · 500/C/512–513)","홍콩 Regal Airport Hotel 1박 (12/26–12/27)"] },
-    { when:"⏰ 2026-11-22(일) ~ 11-23(월) — 높은 우선순위", items:[{ text:"★ Macau HK Airport Direct 무료버스 (12/23 HKG → Macao, 성인 2명) — 예약 대기: 11/22부터 예약창 확인, 늦어도 11/23 예약 시도", bookingRef:"macauAirportDirect" }] },
-    { when:"⏰ 2026-11-22(일) ~ 11-23(월) — 높은 우선순위", items:[{ text:"★ Casa Maquista 土生公館 (12/25 12:00 크리스마스 점심, 성인 2명) — 예약 대기: 11/22부터 inline 예약창 확인 (약 1개월 전 오픈 · 11/23경 예상)", bookingRef:"casaMaquista" }] },
-    { when:"지금 예약 (11월)", items:["12/23 17:00 영도죽 전화 예약"] },
-    { when:"1~2개월 전 (10월 말~11월)", items:["D1 경전철 확인: 바하행 환승 여부 · 요금·결제 수단 · 막차","12/24 耿記點心 여는 시간 확인","타슥 광장 크리스마스 마켓 · Light Up Macao 2026 구역·시간 발표 확인","12/25 오전 10시: 타슥 광장 회전목마 온라인 예약 (원하면)","12/26 저녁 Peking Garden 전화 예약 (☎ +852 2735 8211)","여행자 보험 · eSIM 구매","크리스마스 행사(리조트·Light Up Macau) 발표 확인"] },
-    { when:"1~2주 전 (12월 초)", items:["갤럭시 무료셔틀 시간표(HZMB 口岸·StarWorld ↔ Galaxy) 12월 운행 확인","WinterFest 침사추이 조명쇼 시간 · 센트럴 크리스마스 타운(황후상 광장) 위치 확인","날씨·HZMB 운행 공지 확인"] },
-    { when:"여행 직전", items:["HK Express 온라인 체크인 · 항공 시간 변경 확인","위탁 20kg / 개인물품 7kg 무게 확인","환전·옥토퍼스 충전","여권 유효기간(6개월 이상) 확인","예약 확인서 오프라인 저장"] }
+    { when:"✔ 예약 완료", items:["항공권 왕복 UO617 / UO618","마카오 Broadway Hotel 3박 (12/23–12/26)","North / 북방관 12/24 17:00 (성인 2명)","House of Dancing Water 12/24 19:30 (Grand · 500/C/512–513)","홍콩 Regal Airport Hotel 1박 (12/26–12/27)","Casa Maquista 12/25 12:00 (성인 2명)","Macau HK Airport Direct 12/23 11:30 (성인 2명 · 무료)"] },
+    { when:"이번 주 (~11/29)", items:["12/23 17:00 영도죽 전화 예약 (12/23 영업 여부도 같이)","12/26 17:45 Peking Garden 전화 예약 (☎ +852 2735 8211 · 토요일 저녁 17:30 시작 맞는지 · 반 마리 가격 · 창가 자리)","12/24 耿記點心 여는 시간·영업 전화 확인 (☎ +853 2892 0980)","여행자 보험 · eSIM 구매"] },
+    { when:"12/5 이후 (Light Up Macao 개막)", items:["✔ Light Up Macao 설치물 위치 · 맵핑쇼 시간 · Tipsy Glow 12/25 운영 확인 완료 (12/6)","D3 ZAPE(베이징 거리) → 과학관 이동: 8번 버스 방향·소요 시간 또는 걷는 길 구글맵으로 확인","런더너·베네시안 크리스마스 장식 발표 확인 (파리지앵 · 스튜디오 시티 · 갤럭시는 확인)"] },
+    { when:"12/18 이후 (타슥 마켓 개막)", items:["타슥 마켓 공연 시간표 · 놀이기구 온라인 예약 번호표 받는 방법과 여는 시각 확인 (iam.gov.mo)","연휴 영업 확인: 쏸라펀(12/24) · 망고모찌 가게(12/24) · Lemoncello(12/25) · CHAGEE 마감 시간(12/24)","福隆新街 Starry Winter 12/24 운영 여부·시간 (윈 공식 · 마카오 관광청)","WestK 크리스마스 마켓 12/26 시간 · 구룡역 → 아트파크 걷는 시간 (선택 일정)"] },
+    { when:"출발 1주 전 (12/16~)", items:["갤럭시 무료셔틀 연휴 변경 공지 확인 (평소 시간표는 확인 완료)","공항철도 2인 그룹표 요금 확인 (요금 인상안 있음)","날씨·HZMB 운행 공지 확인","환전·옥토퍼스 충전 · 경전철용 MOP 잔돈","무료버스 신청서(Declaration) 2장 인쇄·서명 + 확인증 PDF 챙기기"] },
+    { when:"출발 직전 (12/21~22)", items:["HK Express 온라인 체크인 · 항공 시간 변경 확인 — 늦어질 것 같으면 12/22까지 무료버스 시간 변경","위탁 20kg / 개인물품 7kg 무게 확인","여권 유효기간(6개월 이상) 확인","예약 확인서 오프라인 저장"] },
+    { when:"여행 중", items:["12/25: 타슥 광장 회전목마 온라인 예약 번호표 (원하면 · 여는 시각은 12/18 이후 확인 — 작년엔 오전 10시)","12/26 밤: Regal 체크인 후 T2 체크인 카운터까지 한 번 걸어보기"] }
   ],
 
   checkNeeded: [
-    { title:"Casa Maquista 土生公館 — 예약 대기", highlight:true, badges:["우선 확인","예약 대기 · 11/22부터 확인"], route:"12/25 12:00 크리스마스 점심 · 성인 2명", action:"11/22부터 inline 예약창 확인 → 열리면 바로 12:00 예약", bookingRef:"casaMaquista",
-      inputs:[ ["Party size","2 Adults · 0 Kids"], ["Dining date","2026-12-25 (Fri)"], ["Time","12:00","LUNCH 시간대"] ],
-      lines:["2026-10-28 확인 시 예약 가능 날짜가 오늘+약 32일(11/29)까지 — 12/25는 11/23경 열릴 것으로 예상 (추정).","12:00이 안 되면 12:30/13:00 → 그래도 안 되면 전화·WhatsApp +853 6217 6332 문의."],
-      detail:"12/25 점심 Casa Maquista — 11/22부터 예약창 확인, 열리면 12:00 예약." },
-    { title:"Macau HK Airport Direct 무료버스 — 예약 대기", highlight:true, badges:["우선 확인","예약 대기 · 11/22부터 확인"], route:"12/23 HKG → Macao · 성인 2명", action:"11/22 예약창 확인 → 늦어도 11/23 예약 시도", bookingRef:"macauAirportDirect",
-      inputs:[ ["Direction","Hong Kong Airport → Macao","예약 화면 표기: HK Int'l Airport → HZMB Macau Port"], ["Date","2026-12-23"], ["Flight","UO617"], ["Arrival","09:50"], ["Passengers","2"] ],
-      lines:["현재 예약 페이지 기준 약 1개월 전부터 날짜 선택이 가능한 것으로 보임 — 예약 가능 기간은 운영사 정책에 따라 변경될 수 있으므로 11/22 실제 예약 페이지에서 다시 확인.","위탁수하물이 있는 경우 홍콩공항에서 직접 수하물을 찾지 않고 E2 환승 카운터로 이동해 baggage tag receipt를 제시하여 수하물 이송 절차를 진행한다. 실제 예약 시 운영 안내를 다시 확인."],
-      detail:"12/23 HKG → Macao 무료 직통버스 — 11/22부터 예약창 확인, 늦어도 11/23 예약 시도." },
-    { title:"아직 예약하지 않은 항목", detail:"Macau HK Airport Direct 무료버스(11/22~) · 12/23 영도죽 전화 예약 · 12/25 Casa Maquista 점심 예약 · 12/26 Peking Garden 전화 예약 (항공권·숙소 4박·North·House of Dancing Water는 예약 완료)." },
-    { title:"Light Up Macao 2026 구역 발표 대기", detail:"2026년은 12/5~2027-1/10 예정이라는 안내만 있음 (공식 미확인). 구역·시간은 개막 즈음 발표 — 2025년엔 남만·북구·신구안(NAPE) 3곳이었음. 신구안이 빠지면 D3 18:30 이후 동선을 다시 볼 것." },
-    { title:"WinterFest 침사추이 조명쇼 시간", detail:"Symphony of Lights는 2026-11-18 마지막 공연으로 종료 → D4 20:00은 WinterFest 시계탑·홍콩문화센터 조명쇼로 바꿈. 보도 기준 11/18~1/5 · 보통 19:00–23:00 · 12/24–27은 늦게까지 연장 — 공식(Discover Hong Kong) 시간표로 확인." },
+    { title:"12/23 무료버스 체크인 10:30 마감 — 시간 빠듯함", highlight:true, badges:["당일 주의","예약 완료 · 11:30 버스"], route:"T1 5층 E2 환승구역 38–40번 카운터 · 성인 2명", action:"09:50 도착 → 바로 E2로 → 10:30까지 체크인 (부친 짐 있을 때)",
+      lines:["준비물: 예약 확인증 PDF · 여권 · 인쇄해서 서명한 무료표 신청서(Declaration) 2장 (PDF 4–5쪽) · 수하물표","짐 없으면 마감은 11:00 · 홍콩 입국심사대로 나가지 말 것","당일 변경·취소 불가 — 비행기가 늦어질 것 같으면 12/22까지 12:00 이후 버스로 변경 고려 (1–10일 전 HKD 60 · 무료 유지 여부는 HAD ☎ +852 3193 9188 확인)"],
+      detail:"UO617 도착 09:50 → 부친 짐이 있으면 버스(11:30) 체크인이 10:30 마감이라 40분뿐. 내리자마자 E2(T1 5층 38–40번)로. 신청서 2장 서명해서 챙기기. 비행기가 늦어질 것 같으면 12/22까지 12:00 이후 버스로 변경 고려 (수수료 1–10일 전 HKD 60 · 무료 프로모션 유지 여부는 HAD ☎ +852 3193 9188 확인)." },
+    { title:"아직 예약하지 않은 항목", detail:"12/23 영도죽 전화 예약 · 12/26 Peking Garden 전화 예약 (항공권·숙소 4박·무료버스·North·House of Dancing Water·Casa Maquista는 예약 완료)." },
+    { title:"D3 ZAPE → 과학관 이동 · 타슥 마켓 세부", detail:"Light Up Macao 설치물 위치 · 맵핑쇼 시간(15분마다 · 마지막 21:45) · Tipsy Glow 12/20–27 운영은 공식 사이트로 확인 완료 (12/6). 남은 확인: ZAPE(베이징 거리) → 과학관 이동 — 8번 버스 방향·소요 시간 또는 걷는 길(약 20분은 추정) · 과학관 → 스타월드 걷는 시간(약 20분 추정) · 타슥 마켓 공연 시간표와 놀이기구 온라인 예약 여는 시각(12/18 개막 후 iam.gov.mo) · 작년 고메스 거리 야시장이 올해도 열리는지." },
     { title:"Regal Airport Hotel 숙박세 안내", detail:"바우처에 홍콩 호텔숙박세(HAT) 3%가 총 숙박비에 영향을 줄 수 있다는 안내 — 결제금액 ₩188,829에 포함 여부를 체크인 시 확인 (예산엔 추가 반영 안 함)." },
     { title:"Broadway 투숙 혜택 · 요청사항", detail:"Grand Resort Deck 무료 이용은 날씨·계절 휴장에 따라 12월 운영 여부 확인 필요. 조기 체크인·고층·전망 등 요청사항은 보장되지 않음 (공식 체크인 15:00)." },
-    { title:"갤럭시 무료셔틀 12월 운행", detail:"공식: HZMB ↔ Galaxy 10:00–23:00(Diamond Lobby), StarWorld ↔ Galaxy 09:30–22:00(Crystal Lobby). 연휴 기간 변경 여부와 Galaxy ↔ Broadway 실내 도보 경로 재확인." },
+    { title:"갤럭시 무료셔틀 12월 운행", detail:"갤럭시 공식 페이지(2026-11-23 확인): HZMB ↔ Galaxy 10:00–23:00 · 10–25분마다(Diamond Lobby), StarWorld ↔ Galaxy 09:30–22:00 · 10–20분마다(Crystal Lobby). 남은 확인: 연휴 기간 변경 공지 · Galaxy ↔ Broadway 실내 도보 경로." },
     { title:"새벽 공항 동선 (Regal → T2 U구역 → T1)", detail:"HK Express 체크인·수하물 위탁은 T2. 00:31–05:29엔 T2 출국시설·APM 운영 중단 → T1까지 도보 약 15분 후 보안검색·출국심사. 12/26 밤 체크인 후 Regal → T2 경로 미리 걸어보기." },
-    { title:"요금 재확인", detail:"공항철도 2인 그룹표(홍콩역 HKD 170 · 공항 고객센터에서 구매) 2026년 가격, Peking Garden 북경오리 반 마리 가격." }
+    { title:"요금 재확인", detail:"공항철도 2인 그룹표는 MTR 안내 기준 홍콩역 HKD 170 · 구룡역 HKD 150 (공항·구룡역 고객센터에서 구매) — 요금 인상안이 나와 있어 출발 전 확인. 경전철 요금은 MOP 6–12 범위(정확한 금액은 발매기에서). Peking Garden 북경오리 반 마리 가격은 예약 전화 때." }
   ],
 
   history: [
+    { date:"2026-12-15", changes:["크리스마스 이벤트 추가 조사 반영 (travel/xmas-events-2026.md)","D1: 런더너 G Bear 장식 · 베네시안 종탑 앞 13m 트리 · 그랜드 로비 트리 · 파리지앵 모엣 리본 갤러리","D2: 耿記點心 뒤 福隆新街 Starry Winter (미확인 메모) · 스타월드 옆 MGM 마카오 로비 설치물·트리","D4: 서구룡 WestK 크리스마스 타운 (12/26 새벽 1시까지) 선택 메모 — 기본 일정은 그대로","쇼 카드: '미공개' 문구 정리 · MGM 코타이 La La Lights 시간 추가 · 체크리스트 '12/18 이후'에 2건 추가","재확인(변동 없음): 황후상 광장 12/26 12:00–22:00 · Harbour Christmas Market 12/9–2/14 · 타슥 마켓 12/18–1/2"] },
+    { date:"2026-12-06", changes:["D3 밤: Light Up Macao 공식 지도 반영 — 작년 위치(그랑프리 박물관 · 고메스 거리 야시장) 대신 ZAPE 광저우~베이징 거리 설치물 18:50–19:15 → 과학관 19:35–20:30 (맵핑쇼 19:45 · 20:00 + Tipsy Glow 먹거리) · 이후 시간은 그대로","확정: Tipsy Glow 12/20–27 매일 18:00–22:00 · 맵핑쇼 15분마다 마지막 21:45 · 신구안 설치물은 전부 과학관 주변","타슥 마켓: 놀이기구는 현장 줄 또는 온라인 번호표 · 공연은 돌아다니는 방식(시간표 미공개) · 가판 12곳 · 12곳","추가: D1 파리지앵 17m 거꾸로 트리 · 스튜디오 시티 Polarland(선택) · 바하 레이저쇼 / D2 세나도 광장 큐브 트리·빛 터널 · Mak Mak 체험관 · 관첸 거리 장식 / D3 타이파 겨울 꽃 전시"] },
+    { date:"2026-11-24", changes:["D4: 황후상 광장 크리스마스 타운을 정식 정류장으로 (PMQ 16:00–16:30 → 걷기 → 광장 16:50–17:05 → 선착장 17:15 페리 그대로)","D4: 저녁을 30분 당김 — 시계탑 노을 17:30–17:45 → Peking Garden 17:45–19:30 (토·공휴일 저녁 17:30 시작 · Maxim's 공식) → 조명쇼 19:30–20:00 → 호텔 21:00 · 22:00 전에 자기","D3: 신구안을 과학관 중심으로 다시 짬 — 야시장 18:50–19:35 → 걸어서 과학관 → 3D 맵핑쇼 19:55–20:30 (20:00 · 20:15 회차) → 스타월드 셔틀 21:00쯤 → 갤럭시 21:35","Peking Garden 예약 시간 18:00 → 17:45 (준비 일정표 · 체크리스트 · 맛집 표)"] },
+    { date:"2026-11-23", changes:["공식 페이지로 확인해 '확인 필요' 줄임 — 경전철 바하행은 타이파선 직통(월–목 06:30–23:15) · 갤럭시 셔틀 시간표 · WinterFest 12/26 시간(센트럴 타운 11:00–01:30 · 마켓 12:00–22:00 · 침사추이 쇼 19:00–새벽 1시)","준비 일정표를 날짜 기준으로 다시 짬 (이번 주 → 12/5 이후 → 12/18 이후 → 출발 1주 전 → 직전 → 여행 중)","환율 갱신 HKD 175 → 172 · MOP 170 → 167 · 예산 '타슥 놀이기구' 항목을 예비비로 이름 변경 (놀이기구는 무료)","D4 이동 줄 제목에 황후상 광장 크리스마스 타운 표시 · D3 갤럭시 밤 제목에 프롬나드 트리 · 하버시티 장식 · 타이쿤 서커스 행사 추가"] },
+    { date:"2026-11-23", changes:["2026년 크리스마스 이벤트 반영 — Light Up Macao 12/5~1/10 · 4구역(남만·북구·신구안·ZAPE) 확정 → D3 신구안 카드에 과학관 3D 맵핑쇼(15분마다 · 마지막 21:45) · Tipsy Glow 추가","D3 타슥 광장 마켓: 가판 24곳(선물 10 · 먹거리 14) · 놀이기구 15:00–22:00 · 올해 공기 미끄럼틀 없음 · 갤럭시 프롬나드 트리·장식(11/20~1/3) 추가","D4: 타이쿤 12m 트리(12/1~1/3) · 황후상 광장 크리스마스 타운(22m 트리 · 마켓) · 페리 부두 Harbour Christmas Market · 침사추이 스노글로브·오로라 조명 · 카부트 마켓(선택) · 센트럴 건물 조명쇼는 선택으로만 표기","확인 필요 2건 갱신 (구역 확정 → 세부 위치·시각 확인만 남음) · 체크리스트 문구 정리 · 출처 추가"] },
+    { date:"2026-11-23", changes:["Macau HK Airport Direct 12/23 11:30 (7K1012) 예약 완료 — 성인 2명 · MGTO 'Fly You to Macao' 프로모션으로 HKD 0 (확인 메일·PDF 대조)","D1 시간 조정: 버스 10:30 → 11:30 · 마카오 입국 13:15 → 숙소 14:15 → 점심 14:30–15:30 → 체크인·낮잠 15:30 (16:15 이후 그대로)","체크인 마감(짐 있으면 10:30) · E2 38–40번 · 신청서 서명 · 변경·취소 규정 · 수하물 23kg 추가","체크리스트: 신청서 인쇄·서명 항목 추가 · 예약 대기 카드 제거"] },
+    { date:"2026-11-23", changes:["Casa Maquista 土生公館 12/25 12:00 크리스마스 점심 예약 완료 (inline · 성인 2명 · 확인 메일 수신)","식사 90분 제한 · 2명 모두 도착 후 착석 · 변경·취소는 당일 11:31 전까지 온라인","체크리스트 완료 처리 · 예약 우선순위·확인 필요에서 Casa Maquista 예약 대기 제거"] },
     { date:"2026-11-16", changes:["예산 다시 계산: 마카오 택시·셔틀 MOP 500 → 경전철·비상 택시 MOP 200 · 식비를 실제 식당(영도죽·耿記點心·North·Casa Maquista 등) 기준으로 나눠 적음 · 홍콩 교통 HKD 700 → 450 (공항철도 2인 그룹표)","D4: 심포니 오브 라이트 11/18 종료 → 20:00 WinterFest 시계탑·홍콩문화센터 조명쇼 · 구룡역까지 택시 → 걷기 20분 · 공항철도 2인 그룹표 · 센트럴 내려가는 길 황후상 광장 크리스마스 타운","확인 필요 정리: 크리스마스 이벤트 미공개 → Light Up Macao 2026 구역 발표 대기 · Symphony of Lights → WinterFest 시간 확인","인천공항 03:45 도착: 공항버스로 가기로 함 — 계획·체크리스트·확인 필요에서 제외"] },
     { date:"2026-11-15", changes:["D3 저녁: 타슥 광장 마켓 정보 보강 (놀이기구 당일 10시 온라인 예약 · 공연 15:00/17:30/20:00 · 12/25 자정까지) → 내리막으로 신구안 빛 축제 구역 + 야시장 먹거리 거리 18:50–20:30 → 스타월드 셔틀"] },
     { date:"2026-11-15", changes:["D1 저녁: Casa Maquista → 영도죽 贏到粥 조개 훠궈 17:00–18:30 (경전철 코타이 서 ↔ 바하 왕복 · 택시는 옵션) → 런더너·파리지앵·베네시안 산책은 그대로","D2: 몬테 요새 후 耿記點心(Mr. Gung) 딤섬 늦은 점심 13:40–14:30 추가 (쏸라펀 유지) · 숙소 휴식 40분으로","D3: Casa Maquista 크리스마스 점심 12:00 → 타이파 빌리지 · 젤라또 → 휴식 · 반도 남쪽 산책·영도죽·윈 팰리스 제외","D3 오후 확정: 반도 크리스마스 밤 — 갤럭시 셔틀 → 타슥 광장 크리스마스 마켓 16:25–18:30 → Light Up Macao 빛 축제 → 셔틀로 갤럭시 (2일차의 세나도 광장·성 바울 성당은 다시 안 감)","맛집: 耿記點心 추가 · D3 점심 후보 3곳은 저장한 맛집으로 · Casa Maquista 예약 12/25 12:00으로 변경"] },
@@ -1082,6 +1101,10 @@ const tripData = {
   ],
 
   sources: [
+    { label:"Light up Macao 2026 공식 사이트 — 설치물 위치 · Tipsy Glow 운영일 · 버스 노선 (2026-12-06 확인)", url:"https://lum.macaotourism.gov.mo/en/" },
+    { label:"마카오 정부 — Light up Macao 2026 개막 발표 (맵핑쇼 시간)", url:"https://www.gov.mo/en/news/414858/" },
+    { label:"Macau Post Daily — 시정서 크리스마스 마켓 · 조명 93곳 · 겨울 꽃 전시 (2026-11-30)", url:"https://www.macaupostdaily.com/news/30132" },
+    { label:"Honeycombers — Macao December 2026 (Mak Mak 체험관 · 세나도 광장)", url:"https://thehoneycombers.com/hong-kong/macao-december-2026-things-to-do/" },
     { label:"酸辣粉 / Suan La Fen — 상호·주소(澳門新口岸北京街183F號地下K號舖)·전화(+853 2870 0077) 현지 디렉터리 일치 확인 · 영업시간은 출처별 상이 → 재확인 필요", url:"" },
     { label:"전자항공권 (로컬 비공개 자료) — 항공편·수하물 Source of Truth", url:"" },
     { label:"Broadway Hotel 예약 바우처 (NOL, 로컬 비공개 자료) — 마카오 숙박 Source of Truth", url:"" },
@@ -1100,10 +1123,25 @@ const tripData = {
     { label:"Hong Kong WinterFest 2026 안내 (The HK HUB)", url:"https://thehkhub.com/hong-kong-winterfest-2026-your-complete-guide-to-christmas-markets-light-shows-and-new-years-eve-fireworks/" },
     { label:"Airport Express 그룹표 (MTR)", url:"https://www.mtr.com.hk/en/customer/tickets/promotions_4persons.html" },
     { label:"Light Up Macao 2026 일정 안내 (Little Steps)", url:"https://www.littlestepsasia.com/macau/events/special-events/light-up-macao/" },
+    { label:"Light up Macao 2026 — 4구역 · 30개 설치물 (Macau Post Daily 2026-11-18)", url:"https://www.macaupostdaily.com/news/30022" },
+    { label:"Light up Macao 2026 — 과학관 맵핑쇼 · Tipsy Glow (Macau Daily Times)", url:"https://macaudailytimes.com.mo/light-festival-targets-neighborhood-spending-with-new-nighttime-attractions.html" },
+    { label:"Galaxy Macau 크리스마스 장식 안내", url:"https://www.galaxymacau.com/galaxy-where-festive-moments-shine/" },
+    { label:"마카오 크리스마스 2026 정리 — 타슥 마켓 시간 (Trip.com)", url:"https://hk.trip.com/blog/macau-christmas-activities/" },
+    { label:"홍콩관광청 — Winter Wonderland in Central (타운·마켓·조명쇼 시간)", url:"https://www.discoverhongkong.com/eng/events/hong-kong-winterfest/winter-wonderland-in-central.html" },
+    { label:"홍콩관광청 — Winter Wonderland in Tsim Sha Tsui (조명쇼 시간)", url:"https://www.discoverhongkong.com/eng/events/hong-kong-winterfest/winter-wonderland-in-tsim-sha-tsui.html" },
+    { label:"Galaxy Macau 무료셔틀 시간표", url:"https://www.galaxymacau.com/getting-here/" },
+    { label:"마카오 경전철 노선·운행 시간 (공식)", url:"https://www.mlm.com.mo/en/route.html" },
+    { label:"센트럴 크리스마스 조명쇼 시간 (The HK HUB)", url:"https://thehkhub.com/central-christmas-light-show-show-times-where-to-watch-and-how-to-get-there/" },
+    { label:"홍콩 크리스마스 마켓 2026 (The HK HUB)", url:"https://thehkhub.com/christmas-markets-fairs/" },
+    { label:"홍콩 크리스마스 행사 2026 — 타이쿤 · WestK (Little Steps)", url:"https://www.littlestepsasia.com/hong-kong/events/seasonal-events-guides/christmas-holiday-events-hong-kong/" },
     { label:"MTR Airport Express", url:"https://www.mtr.com.hk/en/customer/services/ae_index.html" },
     { label:"Star Ferry", url:"https://www.starferry.com.hk/en/home" },
     { label:"HZMB 요금·B4 버스 정보 (여행 가이드, 2026)", url:"https://en.kowloonvibes.com/hong-kong/article/transport/hk-to-macau-bus-guide/" },
-    { label:"HoDW 좌석·시간 가이드 (2026)", url:"https://therighttour.com/guides/house-of-dancing-water-macau-tickets-best-seats-and-show-times-2026" }
+    { label:"HoDW 좌석·시간 가이드 (2026)", url:"https://therighttour.com/guides/house-of-dancing-water-macau-tickets-best-seats-and-show-times-2026" },
+    { label:"마카오 샌즈 3곳 크리스마스 장식 — 베네시안 · 런더너 · 파리지앵 (미러미디어 2026-12-07)", url:"https://www.mirrormedia.mg/story/20261207tour001" },
+    { label:"MGM 크리스마스 — La La Lights 시간 · MGM 마카오 설치물 (MGM China 2026-12-08)", url:"https://en.mgmchinaholdings.com/media-releases?item=887" },
+    { label:"윈 크리스마스 — 福隆新街 Starry Winter (Macau Daily Times 2026-12-15)", url:"https://macaudailytimes.com.mo/wynn-rolls-out-festive-dining-spa-and-shopping-offers-for-holidays.html" },
+    { label:"서구룡 크리스마스 타운 2026 — 12/26 운영 시간 (싱타오)", url:"https://www.stheadline.com/zh-hans/society/3644640" }
   ]
 };
 </script>
@@ -1206,12 +1244,12 @@ const tripData = {
   // 강조(highlight) 항목은 상단 카드로, 나머지는 기존 목록 — 총 개수는 동일하게 표시
   $("checkList").innerHTML = `<h3>⏰ 예약 대기 · 확인 필요</h3>`
     + D.checkNeeded.filter(c => c.highlight).map(c => `<div class="hl-card">
-        <div class="hl-badges">${c.badges.map((b,i) => `<span class="hl-badge ${i===0?"hi":""}">${esc(b)}</span>`).join("")}</div>
+        <div class="hl-badges">${(c.badges || []).map((b,i) => `<span class="hl-badge ${i===0?"hi":""}">${esc(b)}</span>`).join("")}</div>
         <h4>${esc(c.title)}</h4>
-        <div class="hl-route">📍 ${esc(c.route)}</div><div class="hl-action">📅 ${esc(c.action)}</div>
+        ${c.route ? `<div class="hl-route">📍 ${esc(c.route)}</div>` : ""}${c.action ? `<div class="hl-action">📅 ${esc(c.action)}</div>` : ""}
         <div class="links">${bookingBtn(c.bookingRef)}</div>
         <details><summary>예약 입력정보 · 메모</summary>${c.inputs ? `<div class="inputs"><div class="inputs-title">예약 입력정보</div>${c.inputs.map(([k,v,n]) => `<div class="in-row"><span class="in-k">${esc(k)}</span><span class="in-v">${esc(v)}${n?`<small>${esc(n)}</small>`:""}</span></div>`).join("")}</div>` : ""}
-        <ul class="tight small">${c.lines.map(x => `<li>${esc(x)}</li>`).join("")}</ul></details></div>`).join("")
+        <ul class="tight small">${(c.lines || [c.detail].filter(Boolean)).map(x => `<li>${esc(x)}</li>`).join("")}</ul></details></div>`).join("")
     + `<details><summary>그 외 확인할 것 ${D.checkNeeded.filter(c => !c.highlight).length}건</summary><ul class="tight">${D.checkNeeded.filter(c => !c.highlight).map(c => `<li><b>${esc(c.title)}</b> ${badge("CHECK")}<br><span class="small muted">${esc(c.detail)}</span></li>`).join("")}</ul></details>`;
 
   // ② Flights
@@ -1427,20 +1465,34 @@ const tripData = {
     pins.forEach(g => macros[macroOf(g.p)].n += g.nums.length);
     const mainPts = (Object.values(macros).sort((a,b) => b.n - a.n)[0] || { pts: path.map(x => x.p) }).pts;
     dayMap = L.map("dayMap", { zoomControl: true, scrollWheelZoom: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, crossOrigin: true, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(dayMap);
+    // OSM 공식 타일 서버(tile.openstreetmap.org)는 Referer 없는 요청(file:// 로 연 경우)을 403으로 막고, CARTO는 API 키를 요구 → 같은 OSM 그림을 주는 독일 미러 사용
+    L.tileLayer("https://tile.openstreetmap.de/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(dayMap);
     for (let i = 1; i < path.length; i++) { const m = MODES[path[i].mode] || MODES.walk; L.polyline([path[i-1].p, path[i].p], { color: m.color, weight: m.weight, opacity: .9, dashArray: m.dash || null, lineCap: "round", lineJoin: "round" }).addTo(dayMap); }
     const markers = {};
+    // 한글 표시 — 바탕 지도 지명은 현지어(중국어·영어)라서 핀 옆에 한글 장소 이름, 멀리서 볼 땐 한글 지역 이름을 얹음
+    const koName = it => {
+      const g = [].concat(it.geo || [])[it.pin || 0];
+      if (g && D.taxiCards[g] && D.taxiCards[g].ko) return D.taxiCards[g].ko;
+      const parts = it.place.replace(/^[★🎄\s]+/u, "").split(" — ");
+      const s = (parts.length > 1 && /점심|저녁|아침|끼/.test(parts[0]) ? parts[1] : parts[0]).split(/ \(| · | → | \+ /)[0].trim();
+      return s.length > 16 ? s.slice(0, 15) + "…" : s;
+    };
+    [["마카오 반도 (구시가지)",[22.2010,113.5440]],["타이파",[22.1570,113.5570]],["코타이 (리조트 지구)",[22.1400,113.5640]],["콜로안",[22.1200,113.5600]],["홍콩 국제공항",[22.3080,113.9200]],["강주아오 대교 (홍콩–마카오 다리)",[22.2700,113.7800]],["홍콩섬 · 센트럴",[22.2790,114.1590]],["구룡 · 침사추이",[22.3000,114.1720]],["인천공항",[37.4600,126.4400]]]
+      .forEach(([name, p]) => L.marker(p, { interactive: false, keyboard: false, icon: L.divIcon({ className: "area-ko-icon", html: `<span class="area-ko">${esc(name)}</span>`, iconSize: [0,0] }) }).addTo(dayMap));
+    const zoomClass = () => $("dayMap").classList.toggle("far", dayMap.getZoom() < 14);
+    dayMap.on("zoomend", zoomClass);
     if (d.start && D.places[d.start]) L.circleMarker(D.places[d.start], { radius: 7, color: "#fff", weight: 3, fillColor: "#F6CF57", fillOpacity: 1 }).bindTooltip("출발 · 숙소").addTo(dayMap);
     pins.forEach(g => {
       const items = g.idx.map(i => stops[i].it);
       const icon = L.divIcon({ className: "pin-icon", html: `<div class="pin ${esc(g.status)} ${g.food?"food":""}">${g.nums.join("·")}</div>`, iconSize: [0,0] });
       const mk = L.marker(g.p, { icon, riseOnHover: true }).addTo(dayMap)
         .bindPopup(items.map((it,j) => `<div${j?' style="margin-top:6px"':""}><b>${g.nums[j]}. ${esc(it.place)}</b><br><span class="muted">${esc(it.time)}</span></div>`).join("") + (items[0].map ? `<div style="margin-top:6px"><a href="${mapUrl(items[0].map)}" target="_blank" rel="noopener">📍 Google Maps</a></div>` : ""));
+      mk.bindTooltip(esc(koName(items[0])) + (items.length > 1 ? ` 외 ${items.length - 1}` : ""), { permanent: true, direction: "right", offset: [16, 0], className: "pin-ko", interactive: false });
       mk.on("click", () => focus(g.idx[0], false, true));
       g.idx.forEach(i => markers[i] = mk);
     });
     const fit = pts => pts.length === 1 ? dayMap.setView(pts[0], 16) : dayMap.fitBounds(L.latLngBounds(pts), { padding: [28,28], maxZoom: 16 });
-    fit(mainPts);
+    fit(mainPts); zoomClass();
     // 지금 보는 장소 + ‹ 전체 › 넘기기
     const order = stops.map((s,i) => s.num ? i : -1).filter(i => i >= 0);
     let cur = -1;
@@ -1528,7 +1580,7 @@ const tripData = {
       return `<h3 style="color:var(--navy);margin:16px 0 10px;font-size:17px">${esc(r)}</h3><div class="grid g3">${list.map(f => `<div class="card">
         <div class="tl-head"><div><h3>${esc(f.name)}</h3><div class="meta">📍 ${esc(f.location)}</div><div class="meta">📅 ${f.day ? esc(f.day) : (f.status === "SAVED" ? "가보고 싶은 곳으로 저장 · 일정 미정" : "방문일 미정")}</div>${f.category ? `<div class="meta">🍵 ${esc(f.category)}</div>` : ""}</div>${stBadges(f)}</div>
         <div class="small" style="margin-top:6px">🍴 <b>${esc(f.menu)}</b></div>
-        ${f.reservation ? `<div class="booked-box"><b>✔ 예약 완료</b> · ${esc(f.reservation.date)} ${esc(f.reservation.time)} · ${esc(f.reservation.guests)}<br>${esc(f.reservation.request)} <span class="small muted">(요청사항 — 보장되지 않음)</span><br><span class="small muted">예약번호 ${esc(f.reservation.bookingNo)}</span></div>` : ""}
+        ${f.reservation ? `<div class="booked-box"><b>✔ 예약 완료</b> · ${esc(f.reservation.date)} ${esc(f.reservation.time)} · ${esc(f.reservation.guests)}${f.reservation.request ? `<br>${esc(f.reservation.request)}${f.reservation.bookingNo ? ` <span class="small muted">(요청사항 — 보장되지 않음)</span>` : ""}` : ""}${f.reservation.bookingNo ? `<br><span class="small muted">예약번호 ${esc(f.reservation.bookingNo)}</span>` : ""}</div>` : ""}
         ${f.menuMemo ? `<div class="menu-memo"><b>먹어볼 메뉴</b><ul class="tight small">${f.menuMemo.map(([k,e]) => `<li>${esc(k)} <span class="muted">(${esc(e)})</span></li>`).join("")}</ul></div>` : ""}
         <details><summary>자세히 (가격 · 영업시간 · 메모)</summary>
           ${f.desc ? `<div class="small" style="margin:4px 0 6px">${esc(f.desc)}</div>` : ""}

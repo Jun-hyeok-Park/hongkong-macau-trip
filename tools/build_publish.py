@@ -16,6 +16,14 @@ import os
 import re
 import sys
 
+# Windows 콘솔(cp949)은 ✅·❌ 같은 이모지를 못 찍어 UnicodeEncodeError로 끝난다.
+# 특히 실패 경로에서는 잔존 개인정보 목록을 보여주기 전에 죽으므로 출력 인코딩을 UTF-8로 고정한다.
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 # publish/tools/build_publish.py → 프로젝트 루트(= publish 의 상위 폴더)
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 SRC = os.path.join(ROOT, "travel", "index.html")

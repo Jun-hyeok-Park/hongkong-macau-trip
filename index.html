@@ -173,6 +173,14 @@ details.fold[open]>summary{margin-bottom:12px}
 .dayhead .dlabel{display:inline-block;font-family:var(--display);color:var(--berry);font-size:15px;margin-bottom:2px}
 .dayhead .goals{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .dayhead .goals span{background:var(--card);box-shadow:0 2px 0 var(--line);font-size:13px;padding:4px 12px;border-radius:999px}
+.wx{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.wxchip{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;background:var(--butter);font-size:14px;padding:5px 13px;border-radius:14px}
+.wxchip .ic{font-size:17px}
+.wxchip .hint{font-size:13px;color:var(--muted)}
+.wxt td b{font-weight:700}
+.wxt .ic{font-size:18px;margin-right:4px}
+.wxt .sub{display:block;font-size:12.5px;color:var(--muted)}
+.wxfoot{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:10px}
 
 /* 한눈에 보기 (장소 번호 띠) */
 .glance{position:relative;display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:6px;scrollbar-width:thin;scroll-snap-type:x proximity}
@@ -534,6 +542,7 @@ nav.tabs button.fx{background:var(--butter)}
 
   <div class="panel" data-panel="info">
     <details class="card fold" open><summary>🆘 비상 연락처 · 전기 · 여권</summary><div class="tips" id="essBody"></div></details>
+    <details class="card fold" open><summary>🌤 날씨 — 마카오 · 홍콩 (12/23–27)</summary><div id="wxBody"></div></details>
     <details class="card fold" open><summary>🍯 주연이 꿀팁 — 마카오 돈 쓰는 법</summary><div class="tips" id="tipsBody"></div></details>
     <details class="card fold" open><summary>🀄 택시 · 길 물을 때 보여주는 카드</summary><p class="small muted" style="margin:6px 0 10px">누르면 한자 이름이 크게 떠요. 화면을 기사님께 보여주세요. (마카오 택시는 영어가 잘 안 통함)</p><div class="taxi-list" id="taxiList"></div></details>
     <details class="card fold"><summary>🚌 홍콩 ↔ 마카오 교통 (이번 여행에서 타는 것)</summary><div class="grid g2" id="transportCards"></div></details>
@@ -554,13 +563,25 @@ nav.tabs button.fx{background:var(--butter)}
      ========================================================= -->
 <script>
 const tripData = {
+  // 날씨 — snapshot 은 asOf 날짜에 받아 둔 예보(오프라인·실패 시 표시). 온라인이면 Open-Meteo 최신 예보로 자동 교체
+  weather: {
+    asOf: "2026-12-20", source: "Open-Meteo",
+    places: { macau: { name:"마카오", lat:22.149, lon:113.556 }, hk: { name:"홍콩", lat:22.285, lon:114.158 } },
+    byDay: { 1:["macau"], 2:["macau"], 3:["macau"], 4:["macau","hk"], 5:["hk"] },
+    dates: ["2026-12-23","2026-12-24","2026-12-25","2026-12-26","2026-12-27"],
+    snapshot: {
+      macau: [ { code:3, max:22.6, min:15.1, pop:8, wind:11.6 }, { code:2, max:22.6, min:14.6, pop:8, wind:15.2 }, { code:3, max:20.9, min:12.3, pop:12, wind:27.4 }, { code:3, max:14.9, min:9.4, pop:2, wind:27.7 }, { code:0, max:16.0, min:8.0, pop:0, wind:16.7 } ],
+      hk:    [ { code:3, max:22.3, min:16.9, pop:4, wind:17.6 }, { code:3, max:21.6, min:17.2, pop:4, wind:23.6 }, { code:3, max:20.6, min:11.1, pop:12, wind:27.8 }, { code:2, max:15.7, min:8.0, pop:4, wind:26.5 }, { code:0, max:17.2, min:6.8, pop:0, wind:12.5 } ]
+    },
+    links: [ { label:"홍콩 천문대 9일 예보", url:"https://www.hko.gov.hk/en/wxinfo/currwx/fnd.htm" }, { label:"마카오 기상국 (SMG)", url:"https://www.smg.gov.mo/" } ]
+  },
   meta: {
     title: "Hong Kong & Macau Trip",
     period: "2026.12.23 (수) — 12.27 (일) · 4박 5일",
     travelers: "성인 2명",
     // 개인정보 — publish/index.html 빌드 시 자동 마스킹 (publish/tools/build_publish.py)
     travelerNames: "비공개",
-    lastUpdated: "2026-12-15",
+    lastUpdated: "2026-12-20",
     concept: "마카오 메인(약 70%) + 홍콩 핵심만(약 30%). 코타이 리조트 3박 — Broadway Hotel 3박(예약 완료) · House of Dancing Water 관람 · 코타이/갤럭시 중심 크리스마스 여행. 12/26 홍콩 1박은 12/27 07:15 조기 출국을 위해 Regal Airport Hotel(예약 완료).",
     tags: ["마카오 중심 70%", "공연: House of Dancing Water 12/24 19:30 예약 완료", "항공권 왕복 예약 완료", "숙소 4박 예약 완료 (Broadway 3박 + Regal Airport 1박)", "크리스마스 시즌"],
     stay: { macau: "3박 · 약 70시간", hongkong: "1박 · 약 15시간 (+공항)" },
@@ -1062,6 +1083,7 @@ const tripData = {
   ],
 
   history: [
+    { date:"2026-12-20", changes:["날씨 추가 — 일정 탭 날짜별 날씨 칩(그날 있는 도시) · 정보 탭 5일 예보 표(마카오 · 홍콩)","온라인이면 Open-Meteo 최신 예보로 자동 갱신 · 오프라인이면 마지막으로 받은 예보(없으면 12/20 저장분) 표시"] },
     { date:"2026-12-15", changes:["크리스마스 이벤트 추가 조사 반영 (travel/xmas-events-2026.md)","D1: 런더너 G Bear 장식 · 베네시안 종탑 앞 13m 트리 · 그랜드 로비 트리 · 파리지앵 모엣 리본 갤러리","D2: 耿記點心 뒤 福隆新街 Starry Winter (미확인 메모) · 스타월드 옆 MGM 마카오 로비 설치물·트리","D4: 서구룡 WestK 크리스마스 타운 (12/26 새벽 1시까지) 선택 메모 — 기본 일정은 그대로","쇼 카드: '미공개' 문구 정리 · MGM 코타이 La La Lights 시간 추가 · 체크리스트 '12/18 이후'에 2건 추가","재확인(변동 없음): 황후상 광장 12/26 12:00–22:00 · Harbour Christmas Market 12/9–2/14 · 타슥 마켓 12/18–1/2","사진 정리: D4 시계탑 사진을 건물 안 → 바깥 야경으로 교체 · D3 빛 축제 사진(남만 호수 고래 · 동선 밖) 삭제 · 타슥 광장 도로 표지판 사진 삭제","사진 추가 (Wikimedia Commons): 성 도미니크 성당 · 그랜드 리스보아 · 마카오 과학관 · 타이쿤 · 황후상 광장","타슥 마켓 공연 시간표 확정 (시정서 공식): 15:00–16:30 · 17:30–19:00 · 20:00–21:30 → D3 방문 중 17:30 회차 관람","D4 서구룡 선택 메모: WestK 공식 — 마켓 12/26 14:00–23:00 · 타운 12:00–01:00 · 야외 무대 테마 공연","D4 서구룡 가는 법 (구글맵): Star House → 택시 6분 → 아트파크 → 걸어서 구룡역 19분 · 원래 동선보다 약 40분 늦어짐","계획 점검: 이동 시간 3곳 구글맵 확인 (숙소 → 코타이 서역 12분 · ZAPE → 과학관 22분 걷기로 변경 · 과학관 → 스타월드 19분)","정보 탭: 🆘 비상 연락처 · 전기 · 여권 카드 추가 (999 · 총영사관 · 영사콜센터 · G타입 어댑터)","준비 일정: 밀린 '이번 주' 항목을 '지금 바로'로 표시 · 출발 직전에 짐 챙기기 추가 · 끝난 쇼 사진(심포니 오브 라이트) 정리"] },
     { date:"2026-12-06", changes:["D3 밤: Light Up Macao 공식 지도 반영 — 작년 위치(그랑프리 박물관 · 고메스 거리 야시장) 대신 ZAPE 광저우~베이징 거리 설치물 18:50–19:15 → 과학관 19:35–20:30 (맵핑쇼 19:45 · 20:00 + Tipsy Glow 먹거리) · 이후 시간은 그대로","확정: Tipsy Glow 12/20–27 매일 18:00–22:00 · 맵핑쇼 15분마다 마지막 21:45 · 신구안 설치물은 전부 과학관 주변","타슥 마켓: 놀이기구는 현장 줄 또는 온라인 번호표 · 공연은 돌아다니는 방식(시간표 미공개) · 가판 12곳 · 12곳","추가: D1 파리지앵 17m 거꾸로 트리 · 스튜디오 시티 Polarland(선택) · 바하 레이저쇼 / D2 세나도 광장 큐브 트리·빛 터널 · Mak Mak 체험관 · 관첸 거리 장식 / D3 타이파 겨울 꽃 전시"] },
     { date:"2026-11-24", changes:["D4: 황후상 광장 크리스마스 타운을 정식 정류장으로 (PMQ 16:00–16:30 → 걷기 → 광장 16:50–17:05 → 선착장 17:15 페리 그대로)","D4: 저녁을 30분 당김 — 시계탑 노을 17:30–17:45 → Peking Garden 17:45–19:30 (토·공휴일 저녁 17:30 시작 · Maxim's 공식) → 조명쇼 19:30–20:00 → 호텔 21:00 · 22:00 전에 자기","D3: 신구안을 과학관 중심으로 다시 짬 — 야시장 18:50–19:35 → 걸어서 과학관 → 3D 맵핑쇼 19:55–20:30 (20:00 · 20:15 회차) → 스타월드 셔틀 21:00쯤 → 갤럭시 21:35","Peking Garden 예약 시간 18:00 → 17:45 (준비 일정표 · 체크리스트 · 맛집 표)"] },
@@ -1398,6 +1420,44 @@ const tripData = {
         </div>
       </div></div>`;
   }
+  // 날씨 — 저장해 둔 예보(tripData.weather.snapshot)를 먼저 보여주고, 온라인이면 Open-Meteo 최신 예보로 바꿈
+  const W = D.weather;
+  let wx = { data: W.snapshot, at: W.asOf, live: false };
+  try { const c = JSON.parse(localStorage.getItem("hkmo2026-wx") || "null"); if (c && c.data && c.at) wx = { data: c.data, at: c.at, live: true }; } catch(e){}
+  const wxIcon = c => c === 0 ? ["☀️","맑음"] : c <= 2 ? ["🌤","구름 조금"] : c === 3 ? ["☁️","흐림"] : c <= 48 ? ["🌫","안개"] : c <= 57 ? ["🌦","이슬비"] : c <= 67 ? ["🌧","비"] : c <= 77 ? ["🌨","눈"] : c <= 82 ? ["🌦","소나기"] : c <= 86 ? ["🌨","눈"] : ["⛈","뇌우"];
+  const wxWear = r => [(r.min < 11 || r.max < 17) ? "쌀쌀해요 — 두꺼운 겉옷" : r.min < 16 ? "아침·밤엔 겉옷" : "긴팔이면 충분", r.pop >= 40 ? "우산" : "", r.wind >= 25 ? "바람 붐" : ""].filter(Boolean).join(" · ");
+  const wxTemp = r => `${Math.round(r.min)}–${Math.round(r.max)}°`;
+  const wxAt = () => wx.live ? new Date(wx.at).toLocaleString("ko-KR", { month:"numeric", day:"numeric", hour:"2-digit", minute:"2-digit" }) + " 받은 예보" : `${wx.at} 저장한 예보`;
+  function wxDayHtml(d){
+    const chips = (W.byDay[d.day] || []).map(k => { const r = (wx.data[k] || [])[d.day - 1]; if (!r) return ""; const [ic, label] = wxIcon(r.code);
+      return `<span class="wxchip"><span><span class="ic">${ic}</span> <b>${esc(W.places[k].name)}</b> ${wxTemp(r)} · ${label}${r.pop != null ? ` · 비 ${Math.round(r.pop)}%` : ""}</span><span class="hint">${wxWear(r)}</span></span>`; }).join("");
+    return chips ? `<div class="wx" id="dayWx">${chips}</div>` : "";
+  }
+  function renderWx(){
+    const ks = Object.keys(W.places);
+    const cell = r => { if (!r) return "<td>–</td>"; const [ic, label] = wxIcon(r.code);
+      return `<td><span class="ic">${ic}</span><b>${wxTemp(r)}</b> ${label}<span class="sub">${r.pop != null ? `비 ${Math.round(r.pop)}% · ` : ""}바람 ${Math.round(r.wind)}km/h · ${wxWear(r)}</span></td>`; };
+    $("wxBody").innerHTML = `<table class="simple wxt"><thead><tr><th>날짜</th>${ks.map(k => `<th>${esc(W.places[k].name)}</th>`).join("")}</tr></thead><tbody>${
+      D.itinerary.map((d, i) => `<tr><td>${esc(d.date.replace(/·.*(?=\))/, ""))}</td>${ks.map(k => cell((wx.data[k] || [])[i])).join("")}</tr>`).join("")}</tbody></table>
+      <div class="wxfoot small muted"><span>${esc(wxAt())} · 최저–최고 기온 · 출처 ${esc(W.source)}</span>${W.links.map(l => `<a href="${l.url}" target="_blank" rel="noopener">${esc(l.label)}</a>`).join("")}<button class="btn" id="wxReload" type="button">새로 받기</button></div>`;
+    $("wxReload").onclick = e => { e.currentTarget.textContent = "받는 중…"; loadWx().then(ok => { if (!ok) { renderWx(); toast("예보를 받지 못했어요 — 저장된 예보를 보여줘요"); } }); };
+    const el = $("dayWx"), d = D.itinerary.find(x => x.day === curDay);
+    if (el && d) el.outerHTML = wxDayHtml(d);
+  }
+  function loadWx(){
+    const ks = Object.keys(W.places), ds = W.dates;
+    const u = `https://api.open-meteo.com/v1/forecast?latitude=${ks.map(k => W.places[k].lat)}&longitude=${ks.map(k => W.places[k].lon)}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&timezone=Asia%2FHong_Kong&start_date=${ds[0]}&end_date=${ds[ds.length - 1]}`;
+    return fetch(u).then(r => r.ok ? r.json() : Promise.reject()).then(j => {
+      const data = {};
+      [].concat(j).forEach((loc, i) => { const y = loc.daily; data[ks[i]] = y.time.map((t, n) => ({ code: y.weather_code[n], max: y.temperature_2m_max[n], min: y.temperature_2m_min[n], pop: y.precipitation_probability_max[n], wind: y.wind_speed_10m_max[n] })); });
+      if (ks.some(k => !data[k] || data[k].length !== ds.length || data[k].some(r => r.max == null || r.min == null || r.code == null))) return false;
+      wx = { data, at: new Date().toISOString(), live: true };
+      try { localStorage.setItem("hkmo2026-wx", JSON.stringify({ data, at: wx.at })); } catch(e){}
+      renderWx(); return true;
+    }).catch(() => false);
+  }
+  renderWx(); loadWx();
+
   let todayApplied = false;
   function renderDay(){
     const today = tripDayToday();
@@ -1410,7 +1470,7 @@ const tripData = {
     photoShown = new Set();
     let folded = false; try { folded = localStorage.getItem("hkmo2026-mapfold") === "1"; } catch(e){}
     $("dayBody").innerHTML = `
-      <div class="dayhead"><span class="dlabel">DAY ${d.day} · ${esc(d.date)}</span>${d.goals && d.goals.length ? `<div class="goals">${d.goals.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}</div>
+      <div class="dayhead"><span class="dlabel">DAY ${d.day} · ${esc(d.date)}</span>${d.goals && d.goals.length ? `<div class="goals">${d.goals.map(g => `<span>${esc(g)}</span>`).join("")}</div>` : ""}${wxDayHtml(d)}</div>
       <nav class="glance" aria-label="이날 장소 한눈에">${stops.map((s,i) => s.num ? `<button data-go="${i}" class="${s.it.food?"food":""}"><span class="n">${s.num}</span><span class="gt"><b>${esc(s.it.time.split("–")[0])}</b><span>${esc(s.it.place)}</span></span></button>` : "").join("")}</nav>
       <div class="daygrid">
         <div class="daymap-wrap ${folded?"folded":""}" id="dayMapWrap"><div class="mapcard">
